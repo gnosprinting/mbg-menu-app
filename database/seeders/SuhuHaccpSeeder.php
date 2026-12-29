@@ -171,5 +171,35 @@ class SuhuHaccpSeeder extends Seeder
                 'updated_at' => now(),
             ]);
         }
+
+        // 7. Template 12 Titik Checklist Otomatis HACCP (SOP BGN 2026 & Perban BGN 4/2026)
+        if (Schema::hasTable('haccp_checklist_template') && DB::table('haccp_checklist_template')->count() === 0) {
+            $templates = [
+                [1, 'CCP 1', 'Penerimaan Bahan Baku', 'Dingin ≤ 4 °C, beku ≤ -18 °C, kemasan utuh, tidak kedaluwarsa, bebas formalin/boraks', null],
+                [2, 'CCP 2', 'Penyimpanan Chiller & Freezer', 'Chiller 0–4 °C (maks 5 °C), Freezer ≤ -18 °C, FIFO/FEFO', 'suhu_ruang'],
+                [3, 'CCP 3', 'Pemasakan (Suhu Inti)', 'Suhu inti masakan matang ≥ 75 °C (unggas/daging min 74 °C, ikan ≥ 63 °C)', 'suhu_masak'],
+                [4, 'CCP 4', 'Pendinginan Makanan (Resting)', 'Ruang AC < 20 °C, durasi ≤ 60 mnt, siap porsi di 63–65 °C', 'suhu_pendinginan'],
+                [5, 'CCP 5', 'Pemorsian & Pelabelan Ompreng', 'Suhu ≥ 60 °C, ruang ≤ 30 °C, APD lengkap, segel ≥ 7×5 cm + jam batas & alergi', 'suhu_pemorsian'],
+                [6, 'CCP 6', 'Distribusi & Golden Hour (4 Jam)', 'Durasi antar ≤ 30 mnt, ompreng tertutup rapat, konsumsi ≤ 4 jam sejak matang', 'distribusi'],
+                [7, 'PRP Ketat', 'Penanganan Buah Segar', 'Cuci air mengalir / sanitasi food grade, pisau & talenan terpisah dari bahan mentah', null],
+                [8, 'PRP', 'Personal Higiene & APD Penjamah', 'Cuci tangan 6 langkah, masker, penutup kepala, sarung tangan/penjepit, bebas luka', null],
+                [9, 'PRP', 'Pemisahan Talenan & Pisau (Kode Warna)', 'Merah daging, Kuning unggas, Hijau sayur/buah, Biru ikan (SOP #35)', null],
+                [10, 'PRP', 'Sanitasi Dapur, Air Bersih & Pest Control', 'Air layak, meja/alat bersih, bebas hama, tempat sampah tertutup (SOP #31–#39)', null],
+                [11, 'PRP', 'Kalibrasi Alat Ukur (SOP #21)', 'Termometer uji Ice Point 0 °C (±0,5 °C) & timbangan akurat (±1 g / ±5 g)', 'kalibrasi'],
+                [12, 'PRP', 'Bank Sampel & Uji Organoleptik (SOP #23)', 'Bank sampel ≥ 100 g (2–8 °C, 3 hari) & uji organoleptik skor ≥ 3 sebelum kirim', 'sampel_org'],
+            ];
+            foreach ($templates as [$urut, $kode, $titik, $batas, $auto]) {
+                DB::table('haccp_checklist_template')->insert([
+                    'urutan' => $urut,
+                    'kode' => $kode,
+                    'titik_kontrol' => $titik,
+                    'batas' => $batas,
+                    'sumber_auto' => $auto,
+                    'aktif' => true,
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]);
+            }
+        }
     }
 }

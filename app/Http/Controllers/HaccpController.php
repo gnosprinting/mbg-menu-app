@@ -29,6 +29,22 @@ class HaccpController extends Controller
         Cache::forever('mbg.cache_version', ((int) Cache::get('mbg.cache_version', 1)) + 1);
     }
 
+    /** Normalisasi input suhu/angka Indonesia (koma ",", tanda minus Unicode "−/–") agar lolos validasi numeric. */
+    private function normNumeric(Request $r, array $fields): void
+    {
+        $patch = [];
+        foreach ($fields as $f) {
+            if ($r->has($f) && is_string($r->input($f))) {
+                $val = trim((string) $r->input($f));
+                $val = str_replace(['−', '–', '—', ','], ['-', '-', '-', '.'], $val);
+                $patch[$f] = $val;
+            }
+        }
+        if (! empty($patch)) {
+            $r->merge($patch);
+        }
+    }
+
     /** Simpan foto bukti termometer/organoleptik ke disk publik (maks 2 MB). */
     private function simpanFoto(Request $r, string $field, string $prefix = 'suhu'): ?string
     {
@@ -88,6 +104,16 @@ class HaccpController extends Controller
                 $q->whereDate('tanggal', '>=', now()->subDays(29)->toDateString());
             }
             $data['logs'] = $q->orderByDesc('tanggal')->orderByDesc('id')->get();
+            // Selalu muat seluruh deviasi yang masih terbuka lintas tanggal agar selaras dengan banner peringatan & bisa langsung ditutup.
+            $data['openDeviasi'] = DB::table('haccp_log')
+                ->where('status', 'deviasi')
+                ->orderByDesc('tanggal')
+                ->orderByDesc('id')
+                ->get();
+            $data['autoChecklist'] = SuhuHaccp::checklistOtomatisHari($tanggal);
+            $data['allTemplates'] = Schema::hasTable('haccp_checklist_template')
+                ? DB::table('haccp_checklist_template')->orderBy('urutan')->orderBy('id')->get()
+                : collect();
         } elseif ($tab === 'golden') {
             $batchId = $r->filled('batch') ? (int) $r->batch : null;
             $data['batches'] = Schema::hasTable('golden_hour_batch')
@@ -241,6 +267,8 @@ class HaccpController extends Controller
     /** Simpan satu baris pemantauan suhu makanan (Masak / Pendinginan / Pemorsian) + 3 ulangan × 3 titik + foto. */
     public function storeSuhuMakanan(Request $r)
     {
+        $this->normNumeric($r, ['suhu_ruang', 'u1_t1', 'u1_t2', 'u1_t3', 'u2_t1', 'u2_t2', 'u2_t3', 'u3_t1', 'u3_t2', 'u3_t3']);
+
         $data = $r->validate([
             'tanggal' => 'required|date',
             'kloter' => 'nullable|integer|min:1|max:10',
@@ -249,21 +277,21 @@ class HaccpController extends Controller
             'nama_menu' => 'required|string|max:140',
             'waktu_mulai' => ['nullable', 'regex:/^\d{1,2}:\d{2}$/'],
             'waktu_selesai' => ['nullable', 'regex:/^\d{1,2}:\d{2}$/'],
-            'suhu_ruang' => 'nullable|numeric|min:-40|max:80',
+            'suhu_ruang' => 'nullable|numeric|min:-50|max:80',
             'u1_waktu' => ['nullable', 'regex:/^\d{1,2}:\d{2}$/'],
-            'u1_t1' => 'nullable|numeric|min:-40|max:200',
-            'u1_t2' => 'nullable|numeric|min:-40|max:200',
-            'u1_t3' => 'nullable|numeric|min:-40|max:200',
+            'u1_t1' => 'nullable|numeric|min:-50|max:200',
+            'u1_t2' => 'nullable|numeric|min:-50|max:200',
+            'u1_t3' => 'nullable|numeric|min:-50|max:200',
             'u1_foto' => 'nullable|image|max:2048',
             'u2_waktu' => ['nullable', 'regex:/^\d{1,2}:\d{2}$/'],
-            'u2_t1' => 'nullable|numeric|min:-40|max:200',
-            'u2_t2' => 'nullable|numeric|min:-40|max:200',
-            'u2_t3' => 'nullable|numeric|min:-40|max:200',
+            'u2_t1' => 'nullable|numeric|min:-50|max:200',
+            'u2_t2' => 'nullable|numeric|min:-50|max:200',
+            'u2_t3' => 'nullable|numeric|min:-50|max:200',
             'u2_foto' => 'nullable|image|max:2048',
             'u3_waktu' => ['nullable', 'regex:/^\d{1,2}:\d{2}$/'],
-            'u3_t1' => 'nullable|numeric|min:-40|max:200',
-            'u3_t2' => 'nullable|numeric|min:-40|max:200',
-            'u3_t3' => 'nullable|numeric|min:-40|max:200',
+            'u3_t1' => 'nullable|numeric|min:-50|max:200',
+            'u3_t2' => 'nullable|numeric|min:-50|max:200',
+            'u3_t3' => 'nullable|numeric|min:-50|max:200',
             'u3_foto' => 'nullable|image|max:2048',
             'catatan' => 'nullable|string|max:500',
         ]);
@@ -338,13 +366,15 @@ class HaccpController extends Controller
     /** Simpan catatan distribusi & suhu tiba di sekolah (Tabel I.d Pilot Project BGN). */
     public function storeDistribusi(Request $r)
     {
+        $this->normNumeric($r, ['suhu_tiba']);
+
         $data = $r->validate([
             'tanggal' => 'required|date',
             'lokasi_id' => 'nullable|integer',
             'nama_sekolah' => 'required|string|max:140',
             'waktu_berangkat' => ['nullable', 'regex:/^\d{1,2}:\d{2}$/'],
             'waktu_tiba' => ['nullable', 'regex:/^\d{1,2}:\d{2}$/'],
-            'suhu_tiba' => 'nullable|numeric|min:0|max:120',
+            'suhu_tiba' => 'nullable|numeric|min:-50|max:150',
             'foto' => 'nullable|image|max:2048',
             'catatan' => 'nullable|string|max:500',
         ]);
@@ -398,6 +428,8 @@ class HaccpController extends Controller
     /** Simpan Log Suhu Ruang / Freezer / Chiller 2x sehari (SOP #22 & #38). */
     public function storeSuhuRuang(Request $r)
     {
+        $this->normNumeric($r, ['suhu']);
+
         $data = $r->validate([
             'tanggal' => 'required|date',
             'periode' => 'nullable|string|max:40',
@@ -472,6 +504,8 @@ class HaccpController extends Controller
     /** Simpan kalibrasi alat ukur (Termometer Ice Point 0 °C & Timbangan, SOP #21). */
     public function storeKalibrasi(Request $r)
     {
+        $this->normNumeric($r, ['nilai_acuan', 'nilai_ukur', 'batas_toleransi']);
+
         $data = $r->validate([
             'tanggal' => 'required|date',
             'waktu' => ['nullable', 'regex:/^\d{1,2}:\d{2}$/'],
@@ -512,12 +546,14 @@ class HaccpController extends Controller
     /** Simpan catatan Bank Sampel Makanan ≥ 100g, 2–8 °C selama 3 hari (SOP #23). */
     public function storeSampel(Request $r)
     {
+        $this->normNumeric($r, ['suhu_simpan']);
+
         $data = $r->validate([
             'tanggal' => 'required|date',
             'pengantaran_ke' => 'required|integer|min:1|max:5',
             'nama_makanan' => 'required|string|max:140',
             'berat_gram' => 'required|integer|min:50|max:2000',
-            'suhu_simpan' => 'required|numeric|min:-5|max:25',
+            'suhu_simpan' => 'required|numeric|min:-50|max:50',
             'foto' => 'nullable|image|max:2048',
             'catatan' => 'nullable|string|max:400',
         ]);
@@ -669,5 +705,138 @@ class HaccpController extends Controller
         }
 
         return redirect('/haccp?tab=rencana')->with('ok', 'Data kelengkapan Rencana HACCP 12 Langkah diperbarui.');
+    }
+
+    /** Simpan checklist HACCP otomatis (12+ titik SOP BGN) sekaligus untuk satu tanggal (upsert). */
+    public function storeChecklistBatch(Request $r)
+    {
+        $data = $r->validate([
+            'tanggal' => 'required|date',
+            'items' => 'required|array|min:1|max:40',
+            'items.*.template_id' => 'required|integer|exists:haccp_checklist_template,id',
+            'items.*.nilai' => 'nullable|string|max:160',
+            'items.*.status' => 'required|in:aman,deviasi',
+            'items.*.tindakan' => 'nullable|string|max:400',
+        ]);
+
+        $tanggal = $data['tanggal'];
+        $tplMap = DB::table('haccp_checklist_template')
+            ->whereIn('id', collect($data['items'])->pluck('template_id')->all())
+            ->get()
+            ->keyBy('id');
+
+        $jumlah = 0;
+        $deviasiCount = 0;
+
+        DB::transaction(function () use ($data, $tanggal, $tplMap, &$jumlah, &$deviasiCount) {
+            foreach ($data['items'] as $it) {
+                $tpl = $tplMap->get((int) $it['template_id']);
+                if (! $tpl) {
+                    continue;
+                }
+                $status = $it['status'] === 'deviasi' ? 'deviasi' : 'aman';
+                $nilai = trim((string) ($it['nilai'] ?? ''));
+                if ($nilai === '') {
+                    $nilai = $status === 'aman' ? 'Sesuai SOP' : 'Tidak sesuai batas';
+                }
+                $tindakan = trim((string) ($it['tindakan'] ?? ''));
+
+                $existing = DB::table('haccp_log')
+                    ->whereDate('tanggal', $tanggal)
+                    ->where('template_id', $tpl->id)
+                    ->first();
+
+                $payload = [
+                    'tanggal' => $tanggal,
+                    'template_id' => $tpl->id,
+                    'titik_kontrol' => '['.$tpl->kode.'] '.$tpl->titik_kontrol,
+                    'batas' => $tpl->batas,
+                    'nilai' => $nilai,
+                    'status' => $status,
+                    'tindakan' => $tindakan !== '' ? $tindakan : null,
+                    'updated_at' => now(),
+                ];
+
+                if ($existing) {
+                    DB::table('haccp_log')->where('id', $existing->id)->update($payload);
+                } else {
+                    $payload['created_at'] = now();
+                    DB::table('haccp_log')->insert($payload);
+                }
+
+                $jumlah++;
+                if ($status === 'deviasi') {
+                    $deviasiCount++;
+                }
+            }
+        });
+
+        $this->bumpCache();
+
+        return redirect('/haccp?tab=checklist&tanggal='.$tanggal)
+            ->with(
+                $deviasiCount > 0 ? 'galat' : 'ok',
+                'Checklist HACCP harian tersimpan ('.$jumlah.' titik kontrol'.($deviasiCount > 0 ? ', '.$deviasiCount.' deviasi perlu tindakan korektif' : ', semua sesuai SOP').').'
+            );
+    }
+
+    /** Tambah item template checklist HACCP custom SPPG. */
+    public function storeTemplate(Request $r)
+    {
+        $data = $r->validate([
+            'urutan' => 'nullable|integer|min:1|max:99',
+            'kode' => 'required|string|max:20',
+            'titik_kontrol' => 'required|string|max:140',
+            'batas' => 'required|string|max:200',
+            'sumber_auto' => 'nullable|in:suhu_ruang,suhu_masak,suhu_pendinginan,suhu_pemorsian,distribusi,kalibrasi,sampel_org',
+        ]);
+
+        $urutan = ! empty($data['urutan']) ? (int) $data['urutan'] : ((int) DB::table('haccp_checklist_template')->max('urutan') + 1);
+        DB::table('haccp_checklist_template')->insert([
+            'urutan' => $urutan,
+            'kode' => trim($data['kode']),
+            'titik_kontrol' => trim($data['titik_kontrol']),
+            'batas' => trim($data['batas']),
+            'sumber_auto' => ! empty($data['sumber_auto']) ? $data['sumber_auto'] : null,
+            'aktif' => true,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        return redirect('/haccp?tab=checklist#kelola-template')->with('ok', 'Item template checklist HACCP ditambahkan.');
+    }
+
+    /** Ubah nama, kode, batas, atau urutan template checklist HACCP. */
+    public function updateTemplate(Request $r, int $id)
+    {
+        $data = $r->validate([
+            'urutan' => 'required|integer|min:1|max:99',
+            'kode' => 'required|string|max:20',
+            'titik_kontrol' => 'required|string|max:140',
+            'batas' => 'required|string|max:200',
+        ]);
+
+        DB::table('haccp_checklist_template')->where('id', $id)->update([
+            'urutan' => (int) $data['urutan'],
+            'kode' => trim($data['kode']),
+            'titik_kontrol' => trim($data['titik_kontrol']),
+            'batas' => trim($data['batas']),
+            'updated_at' => now(),
+        ]);
+
+        return redirect('/haccp?tab=checklist#kelola-template')->with('ok', 'Template checklist diperbarui.');
+    }
+
+    /** Aktifkan / nonaktifkan item template checklist tanpa menghapus riwayat lama. */
+    public function toggleTemplate(int $id)
+    {
+        $row = DB::table('haccp_checklist_template')->find($id);
+        abort_if(! $row, 404);
+        DB::table('haccp_checklist_template')->where('id', $id)->update([
+            'aktif' => ! $row->aktif,
+            'updated_at' => now(),
+        ]);
+
+        return redirect('/haccp?tab=checklist#kelola-template')->with('ok', 'Status template "'.$row->titik_kontrol.'" diperbarui.');
     }
 }

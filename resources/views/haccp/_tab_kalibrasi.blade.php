@@ -49,8 +49,8 @@
       <div class="formgrid" style="grid-template-columns:1fr 1fr;margin-top:8px">
         <label class="field">Nama / Merek Alat<input name="nama_merek" placeholder="Termometer Digital #1" required></label>
         <label class="field">Kapasitas<input name="kapasitas" placeholder="-50..300 °C / 5 kg"></label>
-        <label class="field">Nilai Acuan<input type="number" step="0.01" name="nilai_acuan" id="kal-acuan" value="0" required></label>
-        <label class="field">Hasil Ukur<input type="number" step="0.01" name="nilai_ukur" placeholder="0.1" required></label>
+        <label class="field">Nilai Acuan<div class="temp-wrap"><input type="text" inputmode="decimal" name="nilai_acuan" id="kal-acuan" value="0" required><button type="button" class="sign-btn" data-toggle-sign="#kal-acuan" title="Ubah tanda minus (−/+)">±</button></div></label>
+        <label class="field">Hasil Ukur<div class="temp-wrap"><input type="text" inputmode="decimal" name="nilai_ukur" id="kal-ukur" placeholder="-0.2 atau 0.1" required><button type="button" class="sign-btn" data-toggle-sign="#kal-ukur" title="Ubah tanda minus (−/+)">±</button></div></label>
       </div>
       <label class="field" style="margin-top:8px">Catatan / Tindakan<input name="tindakan" placeholder="Opsional"></label>
       <button class="btn sm" type="submit" style="width:100%;justify-content:center;margin-top:10px">Simpan Kalibrasi</button>
@@ -112,7 +112,7 @@
       <label class="field" style="margin-top:8px">Nama Makanan Sampel<input name="nama_makanan" placeholder="Nasi + Ayam semur + Tahu + Tumis buncis" required></label>
       <div class="formgrid" style="grid-template-columns:1fr 1fr;margin-top:8px">
         <label class="field">Berat (gram · min 100)<input type="number" name="berat_gram" value="100" min="50" required></label>
-        <label class="field">Suhu Chiller (°C · 2–8)<input type="number" step="0.1" name="suhu_simpan" value="3.5" required></label>
+        <label class="field">Suhu Chiller (°C · 2–8)<div class="temp-wrap"><input type="text" inputmode="decimal" name="suhu_simpan" id="smp-suhu" value="3.5" required><button type="button" class="sign-btn" data-toggle-sign="#smp-suhu" title="Ubah tanda minus (−/+)">±</button></div></label>
       </div>
       <label class="field" style="margin-top:8px">Catatan<input name="catatan" placeholder="Plastik klip steril berlabel"></label>
       <button class="btn sm" type="submit" style="width:100%;justify-content:center;margin-top:10px">Catat Bank Sampel</button>

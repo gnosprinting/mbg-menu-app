@@ -89,13 +89,16 @@
       </div>
 
       <div style="display:flex;gap:8px;align-items:flex-end;margin-top:8px">
-        <label class="field" style="flex:1">Suhu (°C)
-          <input type="number" step="0.1" name="suhu" id="ruang-suhu" placeholder="{{ $jenisRuang === 'freezer' ? '-19.5' : '3.0' }}">
+        <label class="field" style="flex:1">Suhu (°C · klik ± untuk minus)
+          <div class="temp-wrap">
+            <input type="text" inputmode="decimal" name="suhu" id="ruang-suhu" placeholder="{{ $jenisRuang === 'freezer' ? '-19.5' : '3.0' }}">
+            <button type="button" class="sign-btn" data-toggle-sign="#ruang-suhu" title="Ubah tanda minus (−/+)">±</button>
+          </div>
         </label>
         <label class="ocr-btn" style="height:36px">
           <i class="fa-solid fa-camera"></i> Scan OCR
           <input type="file" name="foto" accept="image/*" capture="environment"
-            data-ocr-target="#ruang-suhu" data-ocr-range="-40,45" data-ocr-status="#ruang-ocr-status">
+            data-ocr-target="#ruang-suhu" data-ocr-range="-50,80" data-ocr-status="#ruang-ocr-status">
         </label>
       </div>
       <span class="ocr-status" id="ruang-ocr-status"></span>

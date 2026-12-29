@@ -76,7 +76,7 @@
     <div class="formgrid" style="grid-template-columns:repeat(4,1fr);margin-top:8px">
       <label class="field">Waktu Mulai<input type="time" name="waktu_mulai" value="{{ now()->format('H:i') }}"></label>
       <label class="field">Waktu Selesai<input type="time" name="waktu_selesai"></label>
-      <label class="field">Suhu Ruang (°C · opsional)<input type="number" step="0.1" name="suhu_ruang" placeholder="AC < 20 / Porsi ≤ 30"></label>
+      <label class="field">Suhu Ruang (°C · opsional)<div class="temp-wrap"><input type="text" inputmode="decimal" id="mkn-suhu-ruang" name="suhu_ruang" placeholder="AC < 20 / Porsi ≤ 30"><button type="button" class="sign-btn" data-toggle-sign="#mkn-suhu-ruang" title="Ubah tanda minus (−/+)">±</button></div></label>
       <label class="field">Catatan / Tindakan<input name="catatan" placeholder="Opsional (otomatis terisi evaluasi CCP)"></label>
     </div>
 
@@ -89,15 +89,15 @@
           <label class="ocr-btn">
             <i class="fa-solid fa-camera"></i> Scan / Foto Suhu (OCR)
             <input type="file" name="u1_foto" accept="image/*" capture="environment"
-              data-ocr-target="#u1-t1" data-ocr-range="15,130" data-ocr-status="#u1-ocr-status">
+              data-ocr-target="#u1-t1" data-ocr-range="-50,150" data-ocr-status="#u1-ocr-status">
           </label>
         </div>
       </div>
       <div class="formgrid" style="grid-template-columns:repeat(4,1fr)">
         <label class="field">Waktu Cek<input type="time" name="u1_waktu" value="{{ now()->format('H:i') }}"></label>
-        <label class="field">Titik 1 (°C)<input type="number" step="0.1" name="u1_t1" id="u1-t1" class="u1-pt" placeholder="92.5" required></label>
-        <label class="field">Titik 2 (°C)<input type="number" step="0.1" name="u1_t2" class="u1-pt" placeholder="93.0"></label>
-        <label class="field">Titik 3 (°C)<input type="number" step="0.1" name="u1_t3" class="u1-pt" placeholder="92.2"></label>
+        <label class="field">Titik 1 (°C)<div class="temp-wrap"><input type="text" inputmode="decimal" name="u1_t1" id="u1-t1" class="u1-pt" placeholder="92.5 atau -20.1" required><button type="button" class="sign-btn" data-toggle-sign="#u1-t1" title="Ubah tanda minus (−/+)">±</button></div></label>
+        <label class="field">Titik 2 (°C)<div class="temp-wrap"><input type="text" inputmode="decimal" name="u1_t2" id="u1-t2" class="u1-pt" placeholder="93.0"><button type="button" class="sign-btn" data-toggle-sign="#u1-t2" title="Ubah tanda minus (−/+)">±</button></div></label>
+        <label class="field">Titik 3 (°C)<div class="temp-wrap"><input type="text" inputmode="decimal" name="u1_t3" id="u1-t3" class="u1-pt" placeholder="92.2"><button type="button" class="sign-btn" data-toggle-sign="#u1-t3" title="Ubah tanda minus (−/+)">±</button></div></label>
       </div>
       <span class="ocr-status" id="u1-ocr-status"></span>
     </div>
@@ -112,14 +112,14 @@
             <label class="ocr-btn">
               <i class="fa-solid fa-camera"></i> Scan U2
               <input type="file" name="u2_foto" accept="image/*" capture="environment"
-                data-ocr-target="#u2-t1" data-ocr-range="15,130" data-ocr-status="#u2-ocr-status">
+                data-ocr-target="#u2-t1" data-ocr-range="-50,150" data-ocr-status="#u2-ocr-status">
             </label>
           </div>
           <div class="formgrid" style="grid-template-columns:repeat(4,1fr)">
             <label class="field">Waktu<input type="time" name="u2_waktu"></label>
-            <label class="field">Titik 1 (°C)<input type="number" step="0.1" name="u2_t1" id="u2-t1"></label>
-            <label class="field">Titik 2 (°C)<input type="number" step="0.1" name="u2_t2"></label>
-            <label class="field">Titik 3 (°C)<input type="number" step="0.1" name="u2_t3"></label>
+            <label class="field">Titik 1 (°C)<div class="temp-wrap"><input type="text" inputmode="decimal" name="u2_t1" id="u2-t1"><button type="button" class="sign-btn" data-toggle-sign="#u2-t1" title="Ubah tanda minus (−/+)">±</button></div></label>
+            <label class="field">Titik 2 (°C)<div class="temp-wrap"><input type="text" inputmode="decimal" name="u2_t2" id="u2-t2"><button type="button" class="sign-btn" data-toggle-sign="#u2-t2" title="Ubah tanda minus (−/+)">±</button></div></label>
+            <label class="field">Titik 3 (°C)<div class="temp-wrap"><input type="text" inputmode="decimal" name="u2_t3" id="u2-t3"><button type="button" class="sign-btn" data-toggle-sign="#u2-t3" title="Ubah tanda minus (−/+)">±</button></div></label>
           </div>
           <span class="ocr-status" id="u2-ocr-status"></span>
         </div>
@@ -130,14 +130,14 @@
             <label class="ocr-btn">
               <i class="fa-solid fa-camera"></i> Scan U3
               <input type="file" name="u3_foto" accept="image/*" capture="environment"
-                data-ocr-target="#u3-t1" data-ocr-range="15,130" data-ocr-status="#u3-ocr-status">
+                data-ocr-target="#u3-t1" data-ocr-range="-50,150" data-ocr-status="#u3-ocr-status">
             </label>
           </div>
           <div class="formgrid" style="grid-template-columns:repeat(4,1fr)">
             <label class="field">Waktu<input type="time" name="u3_waktu"></label>
-            <label class="field">Titik 1 (°C)<input type="number" step="0.1" name="u3_t1" id="u3-t1"></label>
-            <label class="field">Titik 2 (°C)<input type="number" step="0.1" name="u3_t2"></label>
-            <label class="field">Titik 3 (°C)<input type="number" step="0.1" name="u3_t3"></label>
+            <label class="field">Titik 1 (°C)<div class="temp-wrap"><input type="text" inputmode="decimal" name="u3_t1" id="u3-t1"><button type="button" class="sign-btn" data-toggle-sign="#u3-t1" title="Ubah tanda minus (−/+)">±</button></div></label>
+            <label class="field">Titik 2 (°C)<div class="temp-wrap"><input type="text" inputmode="decimal" name="u3_t2" id="u3-t2"><button type="button" class="sign-btn" data-toggle-sign="#u3-t2" title="Ubah tanda minus (−/+)">±</button></div></label>
+            <label class="field">Titik 3 (°C)<div class="temp-wrap"><input type="text" inputmode="decimal" name="u3_t3" id="u3-t3"><button type="button" class="sign-btn" data-toggle-sign="#u3-t3" title="Ubah tanda minus (−/+)">±</button></div></label>
           </div>
           <span class="ocr-status" id="u3-ocr-status"></span>
         </div>
@@ -252,7 +252,10 @@
           <label class="field">Nama Sekolah / KPM<input name="nama_sekolah" list="list-lokasi-dist" placeholder="SDN 1 ..." required></label>
           <datalist id="list-lokasi-dist">@foreach($lokasiList as $l)<option value="{{ $l->nama }}">@endforeach</datalist>
           <label class="field">Suhu Saat Tiba (°C)
-            <input type="number" step="0.1" name="suhu_tiba" id="dist-suhu" placeholder="60.5">
+            <div class="temp-wrap">
+              <input type="text" inputmode="decimal" name="suhu_tiba" id="dist-suhu" placeholder="60.5">
+              <button type="button" class="sign-btn" data-toggle-sign="#dist-suhu" title="Ubah tanda minus (−/+)">±</button>
+            </div>
           </label>
           <label class="field">Berangkat SPPG<input type="time" name="waktu_berangkat"></label>
           <label class="field">Tiba di Sekolah<input type="time" name="waktu_tiba"></label>
@@ -261,7 +264,7 @@
           <label class="ocr-btn">
             <i class="fa-solid fa-camera"></i> Scan Foto Suhu Tiba
             <input type="file" name="foto" accept="image/*" capture="environment"
-              data-ocr-target="#dist-suhu" data-ocr-range="15,100" data-ocr-status="#dist-ocr-status">
+              data-ocr-target="#dist-suhu" data-ocr-range="-50,150" data-ocr-status="#dist-ocr-status">
           </label>
           <input name="catatan" placeholder="Catatan organoleptik guru..." style="flex:1;min-width:140px;border:1px solid var(--line);border-radius:9px;padding:7px 9px;font:inherit;font-size:11.8px">
         </div>
@@ -302,7 +305,7 @@
   var badge = document.getElementById('u1-rata-badge');
   function calcU1() {
     var vals = [];
-    pts.forEach(function (i) { var v = parseFloat(i.value); if (!isNaN(v)) vals.push(v); });
+    pts.forEach(function (i) { var v = parseFloat(String(i.value || '').replace(',', '.')); if (!isNaN(v)) vals.push(v); });
     if (!vals.length) { if (badge) badge.textContent = 'Rata-rata: — °C'; return; }
     var avg = vals.reduce(function (a, b) { return a + b; }, 0) / vals.length;
     if (badge) badge.textContent = 'Rata-rata: ' + avg.toFixed(1).replace('.', ',') + ' °C';

@@ -420,6 +420,139 @@ class SuhuHaccp
     }
 
     /**
+     * Muat checklist harian otomatis dari template SOP BGN + auto-sinkron nilai aktual dari
+     * tab Suhu Makanan, Suhu Ruang, Distribusi, Kalibrasi, Bank Sampel & Organoleptik pada tanggal tersebut.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public static function checklistOtomatisHari(string $tanggal): array
+    {
+        if (! Schema::hasTable('haccp_checklist_template')) {
+            return [];
+        }
+
+        $templates = DB::table('haccp_checklist_template')
+            ->where('aktif', true)
+            ->orderBy('urutan')
+            ->orderBy('id')
+            ->get();
+
+        if ($templates->isEmpty()) {
+            return [];
+        }
+
+        $savedRows = DB::table('haccp_log')->whereDate('tanggal', $tanggal)->get();
+        $savedByTpl = $savedRows->whereNotNull('template_id')->keyBy('template_id');
+        $savedByName = $savedRows->keyBy(fn ($r) => mb_strtolower(trim((string) $r->titik_kontrol)));
+
+        // Kumpulkan data aktual harian dari modul lain (sekali query per tabel)
+        $mkn = Schema::hasTable('suhu_makanan_log')
+            ? DB::table('suhu_makanan_log')->whereDate('tanggal', $tanggal)->get()
+            : collect();
+        $ruang = Schema::hasTable('suhu_ruang_log')
+            ? DB::table('suhu_ruang_log')->whereDate('tanggal', $tanggal)->where('libur', false)->get()
+            : collect();
+        $dist = Schema::hasTable('suhu_distribusi_log')
+            ? DB::table('suhu_distribusi_log')->whereDate('tanggal', $tanggal)->get()
+            : collect();
+        $kal = Schema::hasTable('kalibrasi_alat_log')
+            ? DB::table('kalibrasi_alat_log')->whereDate('tanggal', $tanggal)->get()
+            : collect();
+        $smp = Schema::hasTable('bank_sampel_log')
+            ? DB::table('bank_sampel_log')->whereDate('tanggal', $tanggal)->get()
+            : collect();
+        $org = Schema::hasTable('organoleptik_log')
+            ? DB::table('organoleptik_log')->whereDate('tanggal', $tanggal)->get()
+            : collect();
+
+        $fmtSuhu = fn ($v) => number_format((float) $v, 1, ',', '.').' °C';
+
+        $autoMap = [];
+
+        if ($ruang->isNotEmpty()) {
+            $parts = [];
+            foreach ($ruang->groupBy('jenis_ruang') as $j => $grp) {
+                $avg = $grp->avg('suhu');
+                $parts[] = ucfirst(str_replace('_', ' ', (string) $j)).' '.$fmtSuhu($avg);
+            }
+            $adaDev = $ruang->contains(fn ($r) => $r->status === 'deviasi');
+            $autoMap['suhu_ruang'] = [
+                'nilai' => implode(' · ', array_slice($parts, 0, 2)).' ('.$ruang->count().' cek)',
+                'status' => $adaDev ? 'deviasi' : 'aman',
+                'sumber' => 'Auto: Tab Suhu Ruang',
+            ];
+        }
+
+        foreach (['masak' => 'suhu_masak', 'pendinginan' => 'suhu_pendinginan', 'pemorsian' => 'suhu_pemorsian'] as $tahap => $key) {
+            $sub = $mkn->where('tahap', $tahap);
+            if ($sub->isNotEmpty()) {
+                $ratas = $sub->map(fn ($r) => $r->u3_rata ?? $r->u2_rata ?? $r->u1_rata)->filter(fn ($v) => $v !== null);
+                $adaDev = $sub->contains(fn ($r) => $r->status === 'deviasi');
+                $ringkas = $ratas->isNotEmpty()
+                    ? ($ratas->count() === 1 ? $fmtSuhu($ratas->first()) : $fmtSuhu($ratas->min()).'–'.$fmtSuhu($ratas->max()))
+                    : 'Tercatat';
+                $autoMap[$key] = [
+                    'nilai' => $sub->count().' menu · '.$ringkas,
+                    'status' => $adaDev ? 'deviasi' : 'aman',
+                    'sumber' => 'Auto: Tab Suhu Makanan',
+                ];
+            }
+        }
+
+        if ($dist->isNotEmpty()) {
+            $adaDev = $dist->contains(fn ($r) => $r->status === 'deviasi');
+            $maxDur = $dist->max('durasi_menit');
+            $minSuhu = $dist->whereNotNull('suhu_tiba')->min('suhu_tiba');
+            $autoMap['distribusi'] = [
+                'nilai' => $dist->count().' sekolah'.($maxDur !== null ? ' · maks '.$maxDur.' mnt' : '').($minSuhu !== null ? ' · min '.$fmtSuhu($minSuhu) : ''),
+                'status' => $adaDev ? 'deviasi' : 'aman',
+                'sumber' => 'Auto: Tab Distribusi',
+            ];
+        }
+
+        if ($kal->isNotEmpty()) {
+            $akurat = $kal->where('hasil', 'akurat')->count();
+            $adaTidak = $kal->where('hasil', 'tidak_akurat')->count() > 0;
+            $autoMap['kalibrasi'] = [
+                'nilai' => $kal->count().' alat dicek ('.$akurat.' akurat)',
+                'status' => $adaTidak ? 'deviasi' : 'aman',
+                'sumber' => 'Auto: Tab Kalibrasi',
+            ];
+        }
+
+        if ($smp->isNotEmpty() || $org->isNotEmpty()) {
+            $adaTidakAman = $org->contains(fn ($r) => $r->kesimpulan === 'tidak_aman');
+            $autoMap['sampel_org'] = [
+                'nilai' => $smp->count().' sampel · '.$org->count().' uji organoleptik',
+                'status' => $adaTidakAman ? 'deviasi' : 'aman',
+                'sumber' => 'Auto: Tab Sampel & Org.',
+            ];
+        }
+
+        $out = [];
+        foreach ($templates as $tpl) {
+            $saved = $savedByTpl->get($tpl->id) ?? $savedByName->get(mb_strtolower(trim((string) $tpl->titik_kontrol)));
+            $auto = ($tpl->sumber_auto && isset($autoMap[$tpl->sumber_auto])) ? $autoMap[$tpl->sumber_auto] : null;
+
+            $out[] = [
+                'template_id' => $tpl->id,
+                'kode' => $tpl->kode,
+                'titik_kontrol' => $tpl->titik_kontrol,
+                'batas' => $tpl->batas,
+                'sumber_auto' => $tpl->sumber_auto,
+                'auto_sumber_label' => $auto['sumber'] ?? null,
+                'saved' => (bool) $saved,
+                'log_id' => $saved->id ?? null,
+                'nilai' => $saved ? $saved->nilai : ($auto['nilai'] ?? 'Sesuai SOP'),
+                'status' => $saved ? $saved->status : ($auto['status'] ?? 'aman'),
+                'tindakan' => $saved ? ($saved->tindakan ?? '') : '',
+            ];
+        }
+
+        return $out;
+    }
+
+    /**
      * Mesin Generator Data Lengkap Rencana HACCP 12 Langkah Otomatis (Codex 2022 + Perban BGN 4/2026).
      * Menarik langsung data siklus, menu, bahan, alergen, penerima, PM alergi, dan bukti log nyata dari DB.
      */

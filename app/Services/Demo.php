@@ -48,6 +48,7 @@ class Demo
         'haccp.kalibrasi.store' => ['table' => 'kalibrasi_alat_log', 'max' => 60, 'label' => 'log kalibrasi alat'],
         'haccp.sampel.store' => ['table' => 'bank_sampel_log', 'max' => 60, 'label' => 'log bank sampel'],
         'haccp.organoleptik.store' => ['table' => 'organoleptik_log', 'max' => 60, 'label' => 'log organoleptik'],
+        'haccp.template.store' => ['table' => 'haccp_checklist_template', 'max' => 30, 'label' => 'template checklist HACCP'],
     ];
 
     public static function enabled(): bool

@@ -117,6 +117,7 @@ Route::middleware('auth')->group(function () {
     // tulis HACCP, Golden Hour, Suhu 4 Tahap, Ruang/Freezer, Kalibrasi, Sampel, Organoleptik & sisa makanan
     Route::middleware('peran:admin,gizi,dapur,pengawas')->group(function () {
         Route::post('/haccp', [ActionController::class, 'storeHaccp'])->name('haccp.store');
+        Route::post('/haccp/checklist-batch', [HaccpController::class, 'storeChecklistBatch'])->name('haccp.checklist.batch');
         Route::post('/haccp/{log}/tutup', [ActionController::class, 'tutupDeviasi'])->name('haccp.tutup');
         Route::post('/haccp/golden-hour', [HaccpController::class, 'storeGoldenHour'])->name('haccp.gh.store');
         Route::post('/haccp/golden-hour/{id}/hapus', [HaccpController::class, 'deleteGoldenHour'])->name('haccp.gh.delete');
@@ -133,9 +134,12 @@ Route::middleware('auth')->group(function () {
         Route::post('/sisa', [ActionController::class, 'storeSisa'])->name('sisa.store');
     });
 
-    // edit kelengkapan Rencana HACCP 12 Langkah — admin, ahli gizi & pengawas
+    // edit kelengkapan Rencana HACCP 12 Langkah & template checklist SOP — admin, ahli gizi & pengawas
     Route::middleware('peran:admin,gizi,pengawas')->group(function () {
         Route::post('/haccp/rencana-meta', [HaccpController::class, 'updateRencanaMeta'])->name('haccp.rencana.meta');
+        Route::post('/haccp/template', [HaccpController::class, 'storeTemplate'])->name('haccp.template.store');
+        Route::post('/haccp/template/{id}', [HaccpController::class, 'updateTemplate'])->name('haccp.template.update');
+        Route::post('/haccp/template/{id}/toggle', [HaccpController::class, 'toggleTemplate'])->name('haccp.template.toggle');
     });
 
     // tulis operasional stok, PO, dan harga acuan

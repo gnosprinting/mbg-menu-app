@@ -64,8 +64,8 @@ class AuditFixesTest extends TestCase
 
         $this->actingAs($pengawas)->get('/haccp')
             ->assertOk()
-            ->assertSee('Catat checklist')
-            ->assertSee('Tutup deviasi');
+            ->assertSee('Checklist Harian Otomatis')
+            ->assertSee('Tutup Deviasi Terbuka');
 
         $this->actingAs($pengawas)->post('/haccp', [
             'tanggal' => now()->toDateString(),
