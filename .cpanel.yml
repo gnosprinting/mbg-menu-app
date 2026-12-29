@@ -1,14 +1,13 @@
 ---
 deployment:
   tasks:
-    - export APP_DIR=/home/teknoba1/mbg-menu-app
-    - export PHP_BIN=/usr/local/bin/ea-php84
-    - export COMP_BIN=/home/teknoba1/composer.phar
-    - /bin/chmod 755 $APP_DIR
-    - cd $APP_DIR && $PHP_BIN -d memory_limit=1G $COMP_BIN install --no-dev --optimize-autoloader --no-interaction
-    - cd $APP_DIR && $PHP_BIN artisan migrate --force
-    - cd $APP_DIR && ($PHP_BIN artisan storage:link || true)
-    - cd $APP_DIR && $PHP_BIN artisan optimize:clear
-    - cd $APP_DIR && $PHP_BIN artisan config:cache
-    - cd $APP_DIR && $PHP_BIN artisan route:cache
-    - cd $APP_DIR && $PHP_BIN artisan view:cache
+    - 'export APP_DIR=/home/teknoba1/mbg-menu-app'
+    - 'export PHP_BIN=/usr/local/bin/ea-php84'
+    - 'export COMP_BIN=/home/teknoba1/composer.phar'
+    - '/bin/chmod 755 $APP_DIR'
+    - 'cd $APP_DIR && $PHP_BIN -d memory_limit=1G $COMP_BIN install --no-dev --optimize-autoloader --no-interaction'
+    - 'cd $APP_DIR && $PHP_BIN artisan migrate --force'
+    - 'cd $APP_DIR && $PHP_BIN artisan optimize:clear'
+    - 'cd $APP_DIR && $PHP_BIN artisan config:cache'
+    - 'cd $APP_DIR && $PHP_BIN artisan route:cache'
+    - 'cd $APP_DIR && $PHP_BIN artisan view:cache'
