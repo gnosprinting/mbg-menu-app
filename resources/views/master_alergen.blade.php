@@ -1,8 +1,6 @@
 @extends('layouts.shell')
 @section('title','Master Alergen')
 @section('content')
-@if(session('ok'))<div class="alert ok">✓ {{ session('ok') }}</div>@endif
-@if(session('galat'))<div class="alert bad">⚠ {{ session('galat') }}</div>@endif
 
 <div class="page-top">
   <div><h1>Master Alergen</h1><p>Daftar alergen dipakai deteksi menu dan data PM</p></div>

@@ -1,0 +1,60 @@
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: mbg-app
+    restart: unless-stopped
+    ports:
+      - "${APP_PORT:-8080}:80"
+    volumes:
+      - .:/var/www/html
+      - mbg_vendor:/var/www/html/vendor
+      - mbg_framework:/var/www/html/storage/framework
+      - mbg_bootstrap_cache:/var/www/html/bootstrap/cache
+    environment:
+      DB_CONNECTION: mysql
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_DATABASE: ${DB_DATABASE:-mbg}
+      DB_USERNAME: ${DB_USERNAME:-mbg}
+      DB_PASSWORD: ${DB_PASSWORD:-rahasia}
+    depends_on:
+      mysql:
+        condition: service_healthy
+    networks:
+      - mbg-net
+
+  mysql:
+    image: mysql:8.4
+    container_name: mbg-mysql
+    restart: unless-stopped
+    ports:
+      - "${FORWARD_DB_PORT:-3306}:3306"
+    environment:
+      MYSQL_DATABASE: ${DB_DATABASE:-mbg}
+      MYSQL_USER: ${DB_USERNAME:-mbg}
+      MYSQL_PASSWORD: ${DB_PASSWORD:-rahasia}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-root}
+      TZ: Asia/Jakarta
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+    volumes:
+      - mbg_mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -u root -p$$MYSQL_ROOT_PASSWORD"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 15s
+    networks:
+      - mbg-net
+
+volumes:
+  mbg_mysql_data:
+  mbg_vendor:
+  mbg_framework:
+  mbg_bootstrap_cache:
+
+networks:
+  mbg-net:
+    driver: bridge

@@ -4,10 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Masuk · Menu MBG</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/vendor/fontawesome/css/all.min.css">
-<link rel="stylesheet" href="/css/ui.css?v=11">
+<link rel="stylesheet" href="/css/ui.css?v=12">
 <style>
   body{display:flex;min-height:100vh;align-items:center;justify-content:center;background:
     radial-gradient(900px 400px at 15% 5%, #EDE7FF 0, transparent 60%),
@@ -36,11 +34,19 @@
 </style>
 </head>
 <body>
+  @php
+    $logo = DB::table('pengaturan')->where('kunci', 'logo')->value('nilai');
+    $sppgNama = DB::table('pengaturan')->where('kunci', 'sppg_nama')->value('nilai') ?: 'SPPG';
+  @endphp
   <div class="auth">
     <div class="left">
-      <div class="logo">M</div>
+      @if($logo)
+        <img src="{{ Storage::url($logo) }}" alt="Logo" style="width:48px;height:48px;border-radius:14px;object-fit:cover;background:rgba(255,255,255,.18)">
+      @else
+        <div class="logo">M</div>
+      @endif
       <h1>Menu MBG</h1>
-      <p>Perencanaan menu, capaian gizi, kebutuhan bahan, deteksi alergi, dan stok dalam satu alur kerja SPPG.</p>
+      <p>Perencanaan menu, capaian gizi, kebutuhan bahan, deteksi alergi, dan stok dalam satu alur kerja {{ $sppgNama }}.</p>
       <div class="badges"><span>TKPI 2018</span><span>AKG 2019</span><span>DBMP ed. 5</span><span>Siklus 5/10 · 6/12</span></div>
     </div>
     <div class="right">
@@ -65,6 +71,7 @@
         <button class="btn">Masuk</button>
       </form>
 
+      @if(! app()->isProduction())
       <div class="demo">
         <b>Akun demo</b> — kata sandi semua: <code>password</code><br>
         <code>admin@wareg.id</code> — Admin SPPG<br>
@@ -73,6 +80,7 @@
         <code>haccp@wareg.id</code> — Pengawas<br>
         <code>akuntan@wareg.id</code> — Akuntan
       </div>
+      @endif
 
     </div>
   </div>

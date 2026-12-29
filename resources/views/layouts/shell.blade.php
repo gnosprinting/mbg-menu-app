@@ -4,15 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>@yield('title', 'Menu MBG') · SPPG</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/vendor/fontawesome/css/all.min.css">
-<link rel="stylesheet" href="/css/ui.css?v=11">
+<link rel="stylesheet" href="/css/ui.css?v=12">
 <script>document.documentElement.dataset.theme = localStorage.getItem("mbg-theme") || "light";</script>
 <meta name="csrf-token" content="{{ csrf_token() }}">
-<script src="/js/search-select.js?v=2" defer></script>
-<script src="/js/offline-queue.js" defer></script>
+<script src="/js/search-select.js?v=3" defer></script>
+<script src="/js/offline-queue.js?v=2" defer></script>
 </head>
 <body>
 @php
@@ -36,20 +33,49 @@ $I = [
  'download' => 'fa-download',
  'logout'   => 'fa-arrow-right-from-bracket',
 ];
-$nav = fn ($path) => request()->is($path) ? 'on' : '';
+$nav = fn (string $path) => ($path === '/' ? request()->is('/') : (request()->is($path) || request()->is($path.'/*'))) ? 'on' : '';
 $boleh = fn (string $fitur) => \App\Services\Akses::boleh($fitur);
+$logo = \App\Services\Regulasi::setting('logo');
+$sppgNama = \App\Services\Regulasi::setting('sppg_nama', 'SPPG');
+$modeBgnBaru = \App\Services\Regulasi::isBaru();
+$cacheVer = \App\Services\Memo::remember('cache.version', fn () => (int) \Illuminate\Support\Facades\Cache::get('mbg.cache_version', 1));
+$shellCounts = \Illuminate\Support\Facades\Cache::remember("shell:counts:v{$cacheVer}", 300, fn () => [
+    'pm_alergi' => DB::table('pm_alergi')->count(),
+    'deviasi' => DB::table('haccp_log')->where('status', 'deviasi')->count(),
+    'stok_menipis' => DB::table('stok_item')->whereColumn('stok', '<', 'minimum')->count(),
+    'po_menunggu' => DB::table('po')->where('status', 'menunggu')->count(),
+]);
+$pmAlergiCount = (int) ($shellCounts['pm_alergi'] ?? 0);
+$deviasiCount = (int) ($shellCounts['deviasi'] ?? 0);
+$stokMenipisCount = (int) ($shellCounts['stok_menipis'] ?? 0);
+$poMenungguCount = (int) ($shellCounts['po_menunggu'] ?? 0);
+$notifs = [];
+if ($deviasiCount > 0) {
+    $notifs[] = ['label' => $deviasiCount.' deviasi HACCP terbuka', 'sub' => 'Perlu tindakan korektif segera', 'href' => '/haccp', 'cls' => 'red'];
+}
+if ($modeBgnBaru) {
+    $slhsNav = \App\Services\Regulasi::statusSlhs();
+    if (in_array($slhsNav['kode'], ['kedaluwarsa', 'segera', 'belum'], true)) {
+        $notifs[] = ['label' => $slhsNav['label'], 'sub' => 'Lengkapi/perbarui SLHS SPPG di Pengaturan', 'href' => '/pengaturan', 'cls' => $slhsNav['cls']];
+    }
+}
+if ($stokMenipisCount > 0) {
+    $notifs[] = ['label' => $stokMenipisCount.' item stok di bawah minimum', 'sub' => 'Periksa stok dan buat PO bila perlu', 'href' => '/stok', 'cls' => 'orange'];
+}
+if ($poMenungguCount > 0) {
+    $notifs[] = ['label' => $poMenungguCount.' PO menunggu persetujuan', 'sub' => 'Tinjau daftar purchase order', 'href' => '/stok', 'cls' => 'sky'];
+}
 @endphp
 
 <div class="app">
   <aside class="side">
     <div class="brand">
-      @php $logo = DB::table('pengaturan')->where('kunci','logo')->value('nilai'); @endphp
       @if($logo)
         <img src="{{ Storage::url($logo) }}" alt="Logo" style="width:36px;height:36px;border-radius:12px;object-fit:cover">
       @else
         <div class="logo">M</div>
       @endif
-      <div><b>Menu MBG</b><small>{{ DB::table('pengaturan')->where('kunci','sppg_nama')->value('nilai') ?? 'SPPG' }}</small></div>
+      <div><b>Menu MBG</b><small>{{ $sppgNama }} · {{ $modeBgnBaru ? 'BGN 2026' : 'Mode Lama' }}</small></div>
     </div>
 
     <div class="nav-label">Utama</div>
@@ -60,9 +86,15 @@ $boleh = fn (string $fitur) => \App\Services\Akses::boleh($fitur);
     <a class="nav {{ $nav('kebutuhan') }}" href="/kebutuhan"><i class="fa-solid {{ $I['cart'] }}"></i> Kebutuhan Bahan</a>
 
     <div class="nav-label">Operasional</div>
-    <a class="nav {{ $nav('alergi') }}{{ request()->is('varian') ? ' on' : '' }}" href="/alergi"><i class="fa-solid {{ $I['alert'] }}"></i> Alergi &amp; Varian <span class="count">2</span></a>
+    <a class="nav {{ $nav('alergi') }}{{ request()->is('varian') ? ' on' : '' }}" href="/alergi">
+      <i class="fa-solid {{ $I['alert'] }}"></i> Alergi &amp; Varian
+      @if($pmAlergiCount > 0)<span class="count">{{ $pmAlergiCount }}</span>@endif
+    </a>
     <a class="nav {{ $nav('stok') }}" href="/stok"><i class="fa-solid {{ $I['box'] }}"></i> Stok</a>
-    <a class="nav {{ $nav('haccp') }}" href="/haccp"><i class="fa-solid {{ $I['shield'] }}"></i> HACCP</a>
+    <a class="nav {{ $nav('haccp') }}" href="/haccp">
+      <i class="fa-solid {{ $I['shield'] }}"></i> HACCP
+      @if($deviasiCount > 0)<span class="count">{{ $deviasiCount }}</span>@endif
+    </a>
     <a class="nav {{ $nav('sisa') }}" href="/sisa"><i class="fa-solid {{ $I['trash'] }}"></i> Sisa Makanan</a>
 
     <div class="nav-label">Data &amp; sistem</div>
@@ -71,6 +103,8 @@ $boleh = fn (string $fitur) => \App\Services\Akses::boleh($fitur);
       <a class="nav {{ $nav('master-bahan') }}" href="/master-bahan"><i class="fa-solid {{ $I['leaf'] }}"></i> Master Bahan</a>
       <a class="nav {{ $nav('master-kategori') }}" href="/master-kategori"><i class="fa-solid {{ $I['target'] }}"></i> Master Kategori</a>
       <a class="nav {{ $nav('master-alergen') }}" href="/master-alergen"><i class="fa-solid {{ $I['alert'] }}"></i> Master Alergen</a>
+    @endif
+    @if($boleh('sumber.lihat'))
       <a class="nav {{ $nav('sumber') }}" href="/sumber"><i class="fa-solid {{ $I['file'] }}"></i> Data Sumber</a>
     @endif
     <a class="nav {{ $nav('laporan') }}" href="/laporan"><i class="fa-solid {{ $I['file'] }}"></i> Laporan</a>
@@ -92,7 +126,7 @@ $boleh = fn (string $fitur) => \App\Services\Akses::boleh($fitur);
         $role = \App\Services\Akses::label($u->peran ?? null);
       @endphp
       <div class="av">{{ strtoupper($ini) }}</div>
-      <div><b>{{ $u->name ?? 'Pengguna' }}</b><small>{{ $role }} · SPPG Wareg</small></div>
+      <div><b>{{ $u->name ?? 'Pengguna' }}</b><small>{{ $role }} · {{ $sppgNama }}</small></div>
     </div>
   </aside>
   <div class="nav-backdrop" id="nav-backdrop"></div>
@@ -102,30 +136,58 @@ $boleh = fn (string $fitur) => \App\Services\Akses::boleh($fitur);
       <button class="icon-btn menu-btn" id="menu-btn" aria-label="Buka menu" aria-expanded="false">
         <i class="fa-solid fa-bars"></i>
       </button>
-      <div class="m-brand"><div class="logo">M</div></div>
-      <div class="search">
+      <div class="m-brand">
+        @if($logo)
+          <img src="{{ Storage::url($logo) }}" alt="Logo" style="width:32px;height:32px;border-radius:10px;object-fit:cover">
+        @else
+          <div class="logo">M</div>
+        @endif
+      </div>
+      <div class="search" id="global-search-wrap">
         <i class="fa-solid {{ $I['search'] }}"></i>
-        <input placeholder="Cari menu, bahan, atau laporan...">
+        <input id="global-search" autocomplete="off" placeholder="Cari menu, bahan, atau halaman...">
         <kbd>⌘K</kbd>
+        <div class="search-drop" id="global-search-results"></div>
       </div>
       <div class="right">
-        <button class="icon-btn"><i class="fa-solid {{ $I['bell'] }}"></i><span class="dot"></span></button>
-        <button class="icon-btn hide-sm" id="theme-btn" title="Tema gelap/terang"><i class="fa-solid fa-moon"></i></button>
+        <div class="notif-wrap">
+          <button class="icon-btn" id="notif-btn" type="button" title="Notifikasi operasional" aria-label="Notifikasi" aria-expanded="false">
+            <i class="fa-solid {{ $I['bell'] }}"></i>
+            @if(count($notifs) > 0)<span class="dot"></span>@endif
+          </button>
+          <div class="notif-pop" id="notif-pop">
+            <div class="notif-head"><b>Notifikasi</b><span class="chip {{ count($notifs) ? 'red' : 'green' }}">{{ count($notifs) }}</span></div>
+            @forelse($notifs as $n)
+              <a class="notif-item" href="{{ $n['href'] }}">
+                <span class="chip {{ $n['cls'] }}">!</span>
+                <div><b>{{ $n['label'] }}</b><small>{{ $n['sub'] }}</small></div>
+              </a>
+            @empty
+              <div class="empty" style="padding:16px">Semua operasional dalam kondisi aman.</div>
+            @endforelse
+          </div>
+        </div>
+        <button class="icon-btn" id="theme-btn" type="button" title="Tema gelap/terang" aria-label="Tema gelap atau terang"><i class="fa-solid fa-moon"></i></button>
         @if($boleh('pengaturan.lihat'))
-          <a class="icon-btn hide-sm" href="/pengaturan" title="Pengaturan"><i class="fa-solid {{ $I['gear'] }}"></i></a>
+          <a class="icon-btn hide-sm" href="/pengaturan" title="Pengaturan" aria-label="Pengaturan"><i class="fa-solid {{ $I['gear'] }}"></i></a>
         @endif
         @if($boleh('menu.tulis'))
           <a class="btn" href="/siklus"><i class="fa-solid {{ $I['plus'] }}"></i> <span class="btn-label">Buat Menu</span></a>
         @endif
         <form method="post" action="/logout" style="margin:0">
           @csrf
-          <button class="icon-btn" title="Keluar"><i class="fa-solid {{ $I['logout'] }}"></i></button>
+          <button class="icon-btn" title="Keluar" aria-label="Keluar"><i class="fa-solid {{ $I['logout'] }}"></i></button>
         </form>
-        <div class="avatar">{{ strtoupper($ini ?? 'M') }}</div>
+        <div class="avatar" title="{{ $u->name ?? 'Pengguna' }} ({{ $role }})">{{ strtoupper($ini ?? 'M') }}</div>
       </div>
     </header>
 
     <main class="content">
+      @if(session('ok'))<div class="alert ok">✓ <span style="white-space:pre-line">{{ session('ok') }}</span></div>@endif
+      @if(session('galat'))<div class="alert bad">⚠ <span style="white-space:pre-line">{{ session('galat') }}</span></div>@endif
+      @if($errors->any())
+        <div class="alert bad">⚠ <span>{{ $errors->first() }}</span></div>
+      @endif
       @yield('content')
     </main>
   </div>
@@ -169,8 +231,71 @@ $boleh = fn (string $fitur) => \App\Services\Akses::boleh($fitur);
   })();
 </script>
 <script>
+  // Notifikasi & Pencarian global (⌘K / Ctrl+K)
+  (function () {
+    var nBtn = document.getElementById('notif-btn');
+    var nPop = document.getElementById('notif-pop');
+    if (nBtn && nPop) {
+      nBtn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        var open = nPop.classList.toggle('open');
+        nBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      });
+      document.addEventListener('click', function (e) {
+        if (!nPop.contains(e.target) && e.target !== nBtn) {
+          nPop.classList.remove('open');
+          nBtn.setAttribute('aria-expanded', 'false');
+        }
+      });
+    }
+
+    var inp = document.getElementById('global-search');
+    var drop = document.getElementById('global-search-results');
+    var wrap = document.getElementById('global-search-wrap');
+    if (!inp || !drop || !wrap) return;
+    var timer = null;
+    function esc(s) {
+      return String(s || '').replace(/[&<>"']/g, function (c) {
+        return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+      });
+    }
+    function load(q) {
+      fetch('/cari?q=' + encodeURIComponent(q), { headers: { 'Accept': 'application/json' } })
+        .then(function (r) { return r.json(); })
+        .then(function (items) {
+          if (!items.length) {
+            drop.innerHTML = '<div class="ss-empty">Tidak ada hasil yang cocok.</div>';
+          } else {
+            drop.innerHTML = items.map(function (it) {
+              return '<a class="search-item" href="' + esc(it.url) + '"><div><b>' + esc(it.judul) +
+                '</b><small>' + esc(it.sub) + '</small></div><span class="chip violet">' + esc(it.jenis) + '</span></a>';
+            }).join('');
+          }
+          drop.classList.add('open');
+        }).catch(function () {});
+    }
+    inp.addEventListener('focus', function () { load(inp.value.trim()); });
+    inp.addEventListener('input', function () {
+      clearTimeout(timer);
+      timer = setTimeout(function () { load(inp.value.trim()); }, 160);
+    });
+    document.addEventListener('keydown', function (e) {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        inp.focus();
+        inp.select();
+      } else if (e.key === 'Escape') {
+        drop.classList.remove('open');
+        if (nPop) nPop.classList.remove('open');
+      }
+    });
+    document.addEventListener('click', function (e) {
+      if (!wrap.contains(e.target)) drop.classList.remove('open');
+    });
+  })();
+</script>
+<script>
   // Tandai tabel yang lebih lebar dari layar dan tampilkan petunjuk geser.
-  // Tabel tetap dapat digeser horizontal; petunjuk hanya muncul di mobile.
   (function () {
     function markTables() {
       document.querySelectorAll('.table-wrap').forEach(function (wrap) {

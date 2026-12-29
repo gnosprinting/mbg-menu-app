@@ -18,7 +18,7 @@ $label = $title ?? ['view' => 'Detail', 'edit' => 'Ubah', 'delete' => 'Hapus', '
 
 @if(! $fitur || \App\Services\Akses::boleh($fitur))
 @if($action)
-    <form method="post" action="{{ $action }}" style="display:inline" onsubmit="return confirm('{{ $confirm }}')">
+    <form method="post" action="{{ $action }}" style="display:inline" onsubmit="return confirm({{ \Illuminate\Support\Js::from($confirm) }})">
         @csrf
         <button type="submit" class="act {{ $cls }}" title="{{ $label }}" aria-label="{{ $label }}" @disabled($disabled)><i class="fa-solid {{ $icons[$type] }}"></i></button>
     </form>

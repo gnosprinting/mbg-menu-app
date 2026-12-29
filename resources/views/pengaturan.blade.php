@@ -1,12 +1,79 @@
 @extends('layouts.shell')
 @section('title','Pengaturan')
 @section('content')
-@if(session('ok'))<div class="alert ok">✓ {{ session('ok') }}</div>@endif
-@if(session('galat'))<div class="alert bad">⚠ {{ session('galat') }}</div>@endif
-@if($errors->any())<div class="alert bad">⚠ {{ $errors->first() }}</div>@endif
 
 <div class="page-top">
-  <div><h1>Pengaturan</h1><p>Identitas SPPG · logo · ambang perhitungan · lokasi</p></div>
+  <div><h1>Pengaturan</h1><p>Mode regulasi BGN · identitas SPPG · logo · ambang perhitungan · lokasi</p></div>
+  <div class="actions">
+    <span class="chip {{ ($regulasi['mode_regulasi'] ?? 'baru_2026') === 'baru_2026' ? 'green' : 'orange' }}">
+      {{ ($regulasi['mode_regulasi'] ?? 'baru_2026') === 'baru_2026' ? 'Mode: Peraturan Baru BGN 2026' : 'Mode: Standar Lama' }}
+    </span>
+  </div>
+</div>
+
+@php
+  $isAdmin = (auth()->user()->peran ?? '') === 'admin';
+  $reg = $regulasi ?? \App\Services\Regulasi::config();
+  $slhsInfo = $slhs ?? \App\Services\Regulasi::statusSlhs();
+@endphp
+
+<div class="card" style="margin-bottom:14px;border-left:4px solid {{ $reg['mode_regulasi'] === 'baru_2026' ? '#12B981' : '#FFB020' }}">
+  <div class="card-head">
+    <div>
+      <h3>Mode Regulasi BGN (Khusus Admin)</h3>
+      <div class="sub">Pilih menggunakan fitur Peraturan Baru BGN 2026 (Perban 5/2026, Perban 13/2026, SK 401.1/2025) atau tetap memakai fitur Mode Lama</div>
+    </div>
+    <div class="right">
+      <span class="chip {{ $slhsInfo['cls'] }}">{{ $slhsInfo['label'] }}</span>
+    </div>
+  </div>
+
+  @if($isAdmin)
+    <form method="post" action="/pengaturan/regulasi">
+      @csrf
+      <div class="grid g-2" style="margin-bottom:12px">
+        <label class="mode-card {{ $reg['mode_regulasi'] === 'baru_2026' ? 'on' : '' }}">
+          <input type="radio" name="mode_regulasi" value="baru_2026" @checked($reg['mode_regulasi'] === 'baru_2026')>
+          <div>
+            <b>Peraturan Baru BGN 2026 (Direkomendasikan)</b>
+            <small>Pagu bahan 2 tingkat (Rp 8.000 / Rp 10.000), plafon operasional Rp 3.000, insentif Rp 2.000, cek GGL Perban 5/2026, jadwal 3B 2×/minggu, pantauan SLHS, serta format laporan terbaru (Laporan Harian SPPG, BAST, SPJ 3 komponen, Lampiran XVI).</small>
+          </div>
+        </label>
+        <label class="mode-card {{ $reg['mode_regulasi'] === 'lama' ? 'on' : '' }}">
+          <input type="radio" name="mode_regulasi" value="lama" @checked($reg['mode_regulasi'] === 'lama')>
+          <div>
+            <b>Mode Lama (Standar Awal)</b>
+            <small>Pagu bahan tunggal Rp 10.000/porsi untuk seluruh kategori, tanpa plafon operasional/insentif 2026, tanpa panel GGL/SLHS, dan menggunakan format laporan ringkas awal.</small>
+          </div>
+        </label>
+      </div>
+
+      <div class="formgrid">
+        <label class="field">ID SPPG (BGN)<input name="sppg_id" value="{{ $reg['sppg_id'] }}" placeholder="mis. SPPG-6372-001"></label>
+        <label class="field">Pagu bahan kecil (Balita/PAUD/SD 1–3)<input type="number" name="pagu_kecil" value="{{ $reg['pagu_kecil'] }}" min="1000" required></label>
+        <label class="field">Pagu bahan besar (SD 4–6/SMP/SMA/3B)<input type="number" name="pagu_besar" value="{{ $reg['pagu_besar'] }}" min="1000" required></label>
+        <label class="field">Plafon operasional / porsi (Rp)<input type="number" name="pagu_operasional" value="{{ $reg['pagu_operasional'] }}" min="0" required></label>
+        <label class="field">Insentif fasilitas / porsi (Rp)<input type="number" name="pagu_insentif" value="{{ $reg['pagu_insentif'] }}" min="0" required></label>
+        <label class="field">Jadwal distribusi 3B (2×/minggu)<input name="jadwal_3b" value="{{ $reg['jadwal_3b'] }}" placeholder="Senin & Kamis"></label>
+        <label class="field">Batas lemak GGL (% energi)<input type="number" name="batas_lemak_max" value="{{ $reg['batas_lemak_max'] }}" min="10" max="60" required></label>
+        <label class="field">Batas natrium umum GGL (mg/porsi)<input type="number" name="batas_natrium_umum" value="{{ $reg['batas_natrium_umum'] }}" min="200" max="3000" required></label>
+        <label class="field">Nomor SLHS<input name="slhs_nomor" value="{{ $reg['slhs_nomor'] }}" placeholder="mis. SLHS/2026/001"></label>
+        <label class="field">Masa berlaku SLHS<input type="date" name="slhs_berlaku" value="{{ $reg['slhs_berlaku'] }}"></label>
+        <label class="field">Nama Kepala SPPG (TTD Laporan)<input name="kepala_sppg_nama" value="{{ $reg['kepala_sppg_nama'] }}" placeholder="Nama Kepala SPPG"></label>
+        <label class="field">Nama Ahli Gizi / Pengawas Gizi<input name="ahli_gizi_nama" value="{{ $reg['ahli_gizi_nama'] }}" placeholder="Nama Ahli Gizi"></label>
+        <label class="field">Nama Akuntan / Pengawas Keuangan<input name="akuntan_nama" value="{{ $reg['akuntan_nama'] }}" placeholder="Nama Akuntan SPPG"></label>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px;margin-top:12px;flex-wrap:wrap">
+        <button class="btn" type="submit"><i class="fa-solid fa-sliders"></i> Simpan Mode Regulasi</button>
+        <span class="muted" style="font-size:11.2px">Perubahan langsung diterapkan ke Beranda, Kebutuhan Bahan, Komposisi, HACCP, dan seluruh format Laporan.</span>
+      </div>
+    </form>
+  @else
+    <div class="alert info" style="margin-bottom:0">
+      Mode aktif saat ini: <b>{{ $reg['mode_regulasi'] === 'baru_2026' ? 'Peraturan Baru BGN 2026' : 'Mode Lama (Standar Awal)' }}</b>.
+      Hanya <b>Admin SPPG</b> yang dapat mengganti mode regulasi dan parameter BGN.
+    </div>
+  @endif
 </div>
 
 <div class="grid g-2">

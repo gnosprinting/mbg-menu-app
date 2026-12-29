@@ -63,7 +63,7 @@
         @empty
           <tr><td colspan="13" class="empty">Menu hari ini belum punya bahan.</td></tr>
         @endforelse
-        <tr style="background:#F7F4FF">
+        <tr class="row-total">
           <td colspan="4"><b>Sub total</b></td>
           <td class="num"><b>{{ $fmt($data['total']['gram']) }}</b></td>
           <td class="num"><b>{{ $fmt($data['total']['energi'], 0) }}</b></td>
@@ -82,7 +82,7 @@
 
   <div>
     <div class="card">
-      <div class="card-head"><div><h3>Ringkasan menu</h3><div class="sub">Terhadap target {{ (int) (DB::table('pengaturan')->where('kunci','target_persen')->value('nilai') ?? 30) }}% AKG</div></div></div>
+      <div class="card-head"><div><h3>Ringkasan menu</h3><div class="sub">Terhadap target {{ (int) \App\Services\Regulasi::setting('target_persen', 30) }}% AKG</div></div></div>
       <div class="list">
         @foreach([['Energi','energi','kkal',0],['Protein','protein','g',1],['Lemak','lemak','g',1],['Karbohidrat','kh','g',1]] as [$lbl,$key,$unit,$d])
           @php $pct = $data['pct'][$key]; $cls = $pct > 130 ? 'info' : ($pct < 90 ? 'warn' : 'up'); @endphp
@@ -107,6 +107,29 @@
       <div style="margin-top:10px">Karbohidrat {{ round($dk) }}%<div class="bar"><i style="width:{{ $dk }}%;background:#7B4DFF"></i></div></div>
       <div class="footnote">Rentang ideal 15–20% protein, 20–30% lemak, 55–65% karbohidrat.</div>
     </div>
+
+    @if(!empty($modeBaru) && !empty($ggl))
+    <div class="card" style="margin-top:14px;border-left:4px solid {{ $ggl['patuh'] ? '#12B981' : '#FF5C6C' }}">
+      <div class="card-head">
+        <div><h3>Kepatuhan GGL (Perban BGN 5/2026)</h3><div class="sub">Pembatasan Garam/Natrium &amp; Lemak per sajian</div></div>
+        <div class="right"><span class="chip {{ $ggl['patuh'] ? 'green' : 'red' }}">{{ $ggl['patuh'] ? '✓ patuh' : '⚠ cek GGL' }}</span></div>
+      </div>
+      <div class="list">
+        <div class="item">
+          <div><b>Natrium (garam)</b><small>batas ≤ {{ number_format($ggl['batas_natrium'], 0, ',', '.') }} mg/porsi</small></div>
+          <div class="right"><span class="badge {{ $ggl['natrium_aman'] ? 'up' : 'down' }}">{{ number_format($ggl['natrium'], 0, ',', '.') }} mg</span></div>
+        </div>
+        <div class="item">
+          <div><b>Energi dari lemak</b><small>batas ≤ {{ $ggl['batas_lemak'] }}% energi</small></div>
+          <div class="right"><span class="badge {{ $ggl['lemak_aman'] ? 'up' : 'down' }}">{{ number_format($ggl['lemak_pct'], 1, ',', '.') }}%</span></div>
+        </div>
+        <div class="item">
+          <div><b>Serat pangan</b><small>anjuran gizi seimbang</small></div>
+          <div class="right"><span class="badge info">{{ number_format($ggl['serat'], 1, ',', '.') }} g</span></div>
+        </div>
+      </div>
+    </div>
+    @endif
   </div>
 </div>
 

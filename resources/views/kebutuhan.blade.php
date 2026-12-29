@@ -4,7 +4,7 @@
 @php $rp = fn ($v) => number_format((float) $v, 0, ',', '.'); @endphp
 
 <div class="page-top">
-  <div><h1>Kebutuhan Bahan</h1><p>{{ $kat->nama }} · {{ $porsi }} porsi · hari {{ $hari }} · buffer {{ (int) (DB::table('pengaturan')->where('kunci','buffer_belanja')->value('nilai') ?? 10) }}%</p></div>
+  <div><h1>Kebutuhan Bahan</h1><p>{{ $kat->nama }} · {{ $porsi }} porsi · hari {{ $hari }} · buffer {{ (int) \App\Services\Regulasi::setting('buffer_belanja', 10) }}%</p></div>
   <div class="actions"><a class="btn ghost" href="/export/kebutuhan.xlsx?kategori={{ $kat->id }}&hari={{ $hari }}&porsi={{ $porsi }}">Excel</a><a class="btn" href="/export/kebutuhan.pdf?kategori={{ $kat->id }}&hari={{ $hari }}&porsi={{ $porsi }}">PDF</a></div>
 </div>
 
@@ -21,7 +21,7 @@
 </form>
 
 <div class="kpis">
-  <div class="kpi" style="--tint:var(--skybg);--accent:var(--sky)"><div class="top"><span class="lbl">Pagu {{ $porsi }} porsi</span></div><div class="val">Rp {{ $rp($pagu) }}</div><div class="meta">Rp 10.000 per porsi</div><div class="ico-r"><i class="fa-solid fa-money-bill-wave"></i></div></div>
+  <div class="kpi" style="--tint:var(--skybg);--accent:var(--sky)"><div class="top"><span class="lbl">Pagu {{ $porsi }} porsi</span></div><div class="val">Rp {{ $rp($pagu) }}</div><div class="meta">Rp {{ $rp($paguSatuan ?? 10000) }} per porsi{{ !empty($modeBaru) ? ' (BGN 2026)' : '' }}</div><div class="ico-r"><i class="fa-solid fa-money-bill-wave"></i></div></div>
   <div class="kpi" style="--tint:var(--lilac);--accent:var(--violet)"><div class="top"><span class="lbl">Total belanja</span></div><div class="val">Rp {{ $rp($keb['total']) }}</div><div class="meta">{{ count($keb['rows']) }} bahan · sudah +buffer</div><div class="ico-r"><i class="fa-solid fa-cart-shopping"></i></div></div>
   <div class="kpi" style="--tint:var(--mint);--accent:var(--emerald)"><div class="top"><span class="lbl">Sisa pagu</span></div><div class="val">Rp {{ $rp(max($pagu - $keb['total'], 0)) }}</div><div class="meta">{{ $pagu > 0 ? round((1 - $keb['total'] / $pagu) * 100) : 0 }}% tersedia</div><div class="ico-r"><i class="fa-solid fa-piggy-bank"></i></div></div>
   <div class="kpi" style="--tint:var(--lemon);--accent:var(--amber)"><div class="top"><span class="lbl">Penerima terdaftar</span></div><div class="val">{{ $rp($penerima['total']) }}</div><div class="meta">{{ $penerima['per_kategori']->count() }} kategori</div><div class="ico-r"><i class="fa-solid fa-users"></i></div></div>
@@ -43,7 +43,7 @@
             <td class="num">Rp {{ $rp($r['subtotal']) }}</td>
           </tr>
         @endforeach
-        <tr style="background:#F7F4FF"><td colspan="5"><b>Total belanja</b></td><td class="num"><b>Rp {{ $rp($keb['total']) }}</b></td></tr>
+        <tr class="row-total"><td colspan="5"><b>Total belanja</b></td><td class="num"><b>Rp {{ $rp($keb['total']) }}</b></td></tr>
       </tbody>
     </table></div>
     <div class="footnote">Harga/porsi = harga satuan × gram per porsi (termasuk koreksi BDD dan buffer belanja).</div>
@@ -54,11 +54,11 @@
 
   <div>
     <div class="card">
-      <div class="card-head"><div><h3>Pagu vs belanja</h3><div class="sub">Semua kategori</div></div></div>
-      <div>Hari {{ $hari }} — Rp {{ number_format($semua['total'] / 1000000, 2, ',', '.') }} jt
-        <div class="bar"><i style="width:{{ min(100, $semua['total'] / max($pagu * 13, 1) * 100) }}%;background:#12B981"></i></div>
+      <div class="card-head"><div><h3>Pagu vs belanja</h3><div class="sub">Semua kategori · pagu lokasi aktif Rp {{ number_format(($paguSemua ?: 1) / 1000000, 1, ',', '.') }} jt</div></div></div>
+      <div>Hari {{ $hari }} — Rp {{ number_format($semua['total'] / 1000000, 2, ',', '.') }} jt ({{ $paguSemua > 0 ? round($semua['total'] / $paguSemua * 100) : 0 }}%)
+        <div class="bar"><i style="width:{{ min(100, $paguSemua > 0 ? $semua['total'] / $paguSemua * 100 : 0) }}%;background:#12B981"></i></div>
       </div>
-      <div class="footnote">Total dihitung dari jumlah penerima per kategori (fallback 100 porsi bila kosong).</div>
+      <div class="footnote">Total dihitung dari jumlah penerima per kategori (fallback 100 porsi bila kosong) dibanding total pagu harian lokasi aktif.</div>
     </div>
 
     <div class="card" style="margin-top:14px">
@@ -70,6 +70,21 @@
         </div>
       @endforeach
     </div>
+
+    @if(!empty($modeBaru) && !empty($anggaranBgn))
+    <div class="card" style="margin-top:14px;border-left:4px solid #12B981">
+      <div class="card-head">
+        <div><h3>Komponen Banper SPPG 2026</h3><div class="sub">{{ $rp($anggaranBgn['total_porsi']) }} penerima aktif</div></div>
+        <div class="right"><a class="link" href="/export/spj-keuangan.pdf?hari={{ $hari }}">SPJ PDF →</a></div>
+      </div>
+      <div class="list">
+        <div class="item"><div><b>1. Bahan baku (2 tingkat)</b><small>{{ $rp($anggaranBgn['porsi_kecil']) }} × Rp {{ $rp($anggaranBgn['cfg']['pagu_kecil']) }} + {{ $rp($anggaranBgn['porsi_besar']) }} × Rp {{ $rp($anggaranBgn['cfg']['pagu_besar']) }}</small></div><div class="right"><span class="badge info">Rp {{ $rp($anggaranBgn['pagu_bahan']) }}</span></div></div>
+        <div class="item"><div><b>2. Plafon operasional</b><small>maks Rp {{ $rp($anggaranBgn['cfg']['pagu_operasional']) }} / porsi</small></div><div class="right"><span class="badge up">Rp {{ $rp($anggaranBgn['operasional']) }}</span></div></div>
+        <div class="item"><div><b>3. Insentif layanan SPPG</b><small>Rp {{ $rp($anggaranBgn['cfg']['pagu_insentif']) }} / penerima</small></div><div class="right"><span class="badge warn">Rp {{ $rp($anggaranBgn['insentif']) }}</span></div></div>
+        <div class="item"><div><b>Total plafon Banper/hari</b><small>estimasi bahan terpakai Rp {{ $rp($anggaranBgn['realisasi_bahan']) }}</small></div><div class="right"><span class="chip violet">Rp {{ $rp($anggaranBgn['total_banper']) }}</span></div></div>
+      </div>
+    </div>
+    @endif
   </div>
 </div>
 

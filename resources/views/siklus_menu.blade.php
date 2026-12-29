@@ -6,9 +6,6 @@
   $boleh = fn (string $fitur) => \App\Services\Akses::boleh($fitur);
 @endphp
 
-@if(session('ok'))<div class="alert ok">✓ {{ session('ok') }}</div>@endif
-@if(session('galat'))<div class="alert bad">⚠ {{ session('galat') }}</div>@endif
-
 <div class="page-top">
   <div><h1>Siklus Menu</h1><p>{{ $siklus->nama }} · pola {{ $pola }} · tampil {{ $jumlah }} hari</p></div>
   <div class="actions">

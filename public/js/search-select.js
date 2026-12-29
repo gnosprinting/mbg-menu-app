@@ -1,16 +1,20 @@
 /* Dropdown dengan pencarian — dipakai pada form Siklus Menu */
 (function () {
-  // Escape teks sebelum dimasukkan ke innerHTML (mencegah HTML injection).
   var esc = function (s) {
     return String(s).replace(/[&<>"']/g, function (c) {
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
     });
   };
 
-  // Ubah <select> asli menjadi input pencarian + daftar opsi.
   function build(sel) {
     if (sel.dataset.ssReady) return;
     sel.dataset.ssReady = '1';
+
+    var wasRequired = sel.hasAttribute('required');
+    if (wasRequired) {
+      sel.removeAttribute('required');
+      sel.dataset.ssRequired = '1';
+    }
 
     var wrap = document.createElement('div');
     wrap.className = 'ss';
@@ -23,10 +27,13 @@
     input.className = 'ss-input';
     input.setAttribute('autocomplete', 'off');
     input.setAttribute('role', 'combobox');
+    input.setAttribute('aria-expanded', 'false');
+    if (wasRequired) input.required = true;
     input.placeholder = sel.dataset.placeholder || 'Cari…';
 
     var list = document.createElement('div');
     list.className = 'ss-list';
+    list.setAttribute('role', 'listbox');
     wrap.appendChild(input);
     wrap.appendChild(list);
 
@@ -39,6 +46,12 @@
     function label(v) {
       for (var i = 0; i < opts.length; i++) if (opts[i].v === v) return opts[i].t;
       return '';
+    }
+
+    function close() {
+      list.classList.remove('open');
+      wrap.classList.remove('open');
+      input.setAttribute('aria-expanded', 'false');
     }
 
     function highlight() {
@@ -56,17 +69,20 @@
         if (pos === 0) starts.push(opts[j]);
         else if (pos > 0) contains.push(opts[j]);
       }
-      shown = starts.concat(contains).slice(0, 60);
+      var all = starts.concat(contains);
+      var extra = all.length > 60 ? all.length - 60 : 0;
+      shown = all.slice(0, 60);
       active = -1;
       for (var i = 0; i < shown.length; i++) if (shown[i].v === sel.value) active = i;
       list.innerHTML = shown.length
         ? shown.map(function (o, i) {
             return '<button type="button" class="ss-opt' + (i === active ? ' on' : '') + '" data-i="' + i + '">' +
               '<i class="fa-solid fa-check"></i>' + esc(o.t) + '</button>';
-          }).join('')
+          }).join('') + (extra ? '<div class="ss-empty">+' + extra + ' lainnya — ketik untuk mempersempit</div>' : '')
         : '<div class="ss-empty">Tidak ada yang cocok</div>';
       list.classList.add('open');
       wrap.classList.add('open');
+      input.setAttribute('aria-expanded', 'true');
     }
 
     function choose(i) {
@@ -74,8 +90,7 @@
       if (!o) return;
       sel.value = o.v;
       input.value = o.t;
-      list.classList.remove('open');
-      wrap.classList.remove('open');
+      close();
       sel.dispatchEvent(new Event('change', { bubbles: true }));
     }
 
@@ -99,18 +114,16 @@
         active = Math.max(active - 1, 0);
         highlight();
       } else if (e.key === 'Enter') {
-        if (list.classList.contains('open')) { e.preventDefault(); choose(active); }
+        if (list.classList.contains('open')) { e.preventDefault(); choose(active >= 0 ? active : 0); }
       } else if (e.key === 'Escape') {
-        list.classList.remove('open');
-        wrap.classList.remove('open');
+        close();
         input.value = label(sel.value);
       }
     });
 
     input.addEventListener('blur', function () {
       setTimeout(function () {
-        list.classList.remove('open');
-        wrap.classList.remove('open');
+        close();
         input.value = label(sel.value);
       }, 120);
     });
@@ -121,9 +134,14 @@
       e.preventDefault();
       choose(parseInt(btn.dataset.i, 10));
     });
+
+    if (sel.form) {
+      sel.form.addEventListener('reset', function () {
+        setTimeout(function () { input.value = label(sel.value); }, 0);
+      });
+    }
   }
 
-  // Pasang komponen pada semua select yang meminta pencarian.
   function init() {
     document.querySelectorAll('select[data-search]').forEach(build);
   }

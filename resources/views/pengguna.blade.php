@@ -1,15 +1,14 @@
 @extends('layouts.shell')
 @section('title','Pengguna')
 @section('content')
-@if(session('ok'))<div class="alert ok">✓ {{ session('ok') }}</div>@endif
-@if(session('galat'))<div class="alert bad">⚠ {{ session('galat') }}</div>@endif
-@if($errors->any())<div class="alert bad">⚠ {{ $errors->first() }}</div>@endif
-
-@php $label = ['admin'=>'Admin SPPG','gizi'=>'Ahli gizi','dapur'=>'Petugas dapur','pengawas'=>'Pengawas','akuntan'=>'Akuntan']; @endphp
+@php
+  $kelola = \App\Services\Akses::boleh('pengguna.kelola');
+  $label = ['admin'=>'Admin SPPG','gizi'=>'Ahli Gizi','dapur'=>'Petugas Dapur','pengawas'=>'Pengawas','akuntan'=>'Akuntan'];
+@endphp
 
 <div class="page-top">
   <div><h1>Pengguna &amp; Peran</h1><p>{{ $users->count() }} akun · detail, ubah, aktif/nonaktif</p></div>
-  @if(auth()->user()->peran === 'admin')
+  @if($kelola)
     <div class="actions"><button class="btn" onclick="document.getElementById('form-user').scrollIntoView({behavior:'smooth'})">+ Undang pengguna</button></div>
   @endif
 </div>
@@ -29,7 +28,7 @@
           <td><div class="act-row">
             <x-act type="view" :href="'/pengguna/'.$u->id" />
             <x-act type="edit" :href="'/pengguna/'.$u->id" />
-            @if(auth()->user()->peran === 'admin' && $u->id !== auth()->id())
+            @if($kelola && $u->id !== auth()->id())
               <x-act type="toggle" :action="'/pengguna/'.$u->id.'/toggle'" :confirm="$u->aktif ? 'Nonaktifkan akun ini?' : 'Aktifkan akun ini?'" :title="$u->aktif ? 'Nonaktifkan' : 'Aktifkan'" />
             @endif
           </div></td>
@@ -39,7 +38,7 @@
   </table></div>
 </div>
 
-@if(auth()->user()->peran === 'admin')
+@if($kelola)
 <div class="card" id="form-user" style="margin-top:14px">
   <div class="card-head"><div><h3>Tambah pengguna</h3><div class="sub">Kata sandi awal minimal 6 karakter</div></div></div>
   <form method="post" action="/pengguna">

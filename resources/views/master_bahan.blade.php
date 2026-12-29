@@ -1,8 +1,6 @@
 @extends('layouts.shell')
 @section('title','Master Bahan')
 @section('content')
-@if(session('ok'))<div class="alert ok">✓ {{ session('ok') }}</div>@endif
-@if(session('galat'))<div class="alert bad">⚠ {{ session('galat') }}</div>@endif
 
 <div class="page-top">
   <div><h1>Master Bahan</h1><p>{{ number_format($total, 0, ',', '.') }} bahan · nilai per 100 g BDD · impor TKPI bahan mentah</p></div>
@@ -41,7 +39,7 @@
           <td><div class="act-row">
             <x-act type="view" :href="'/master-bahan/'.$b->id" />
             <x-act type="edit" :href="'/master-bahan/'.$b->id" fitur="master.tulis" />
-            <x-act type="delete" :action="'/bahan/'.$b->id.'/hapus'" :disabled="$b->dipakai > 0" :title="$b->dipakai > 0 ? 'Dipakai di '.$b->dipakai.' baris menu' : 'Hapus'" confirm="Hapus bahan ini? Riwayat periodenya ikut terhapus." fitur="master.tulis" />
+            <x-act type="delete" :action="'/bahan/'.$b->id.'/hapus'" :disabled="$b->terkunci ?? ($b->dipakai > 0)" :title="($b->nama === 'Beras putih') ? 'Bahan acuan nasi→beras' : (($b->dipakai > 0 || ($b->alergen_n ?? 0) > 0) ? 'Dipakai di menu/tambahan atau relasi alergen' : 'Hapus')" confirm="Hapus bahan ini? Riwayat periodenya ikut terhapus." fitur="master.tulis" />
           </div></td>
         </tr>
       @empty
