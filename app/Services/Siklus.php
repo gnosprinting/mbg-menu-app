@@ -19,12 +19,10 @@ class Siklus
     public const POLA_LIMA = '5/10';
     public const POLA_ENAM = '6/12';
 
-    /** Baca satu nilai pengaturan; kembalikan default bila kosong. */
+    /** Baca satu nilai pengaturan dari memo per request; kembalikan default bila kosong. */
     private static function setting(string $kunci, mixed $default = null): mixed
     {
-        $nilai = DB::table('pengaturan')->where('kunci', $kunci)->value('nilai');
-
-        return ($nilai === null || $nilai === '') ? $default : $nilai;
+        return Regulasi::setting($kunci, $default);
     }
 
     /** Pola aktif yang valid; fallback ke 5/10 bila data rusak. */
@@ -49,15 +47,19 @@ class Siklus
         return in_array($panjang, self::opsi(), true) ? $panjang : self::opsi()[0];
     }
 
-    /** Ambil baris siklus aktif; fallback ke siklus terbaru. */
+    /** Ambil baris siklus aktif (dimemoize per request); fallback ke siklus terbaru. */
     public static function aktif(): object
     {
-        $siklus = DB::table('siklus')->where('jumlah_hari', self::panjang())->orderByDesc('id')->first()
-            ?? DB::table('siklus')->orderByDesc('id')->first();
+        $panjang = self::panjang();
 
-        abort_if(! $siklus, 500, 'Data siklus belum tersedia.');
+        return Memo::remember('siklus.aktif.'.$panjang, function () use ($panjang) {
+            $siklus = DB::table('siklus')->where('jumlah_hari', $panjang)->orderByDesc('id')->first()
+                ?? DB::table('siklus')->orderByDesc('id')->first();
 
-        return $siklus;
+            abort_if(! $siklus, 500, 'Data siklus belum tersedia.');
+
+            return $siklus;
+        });
     }
 
     /** Validasi pasangan pola/panjang, simpan pengaturan, dan buat siklus bila belum ada. */
@@ -88,5 +90,7 @@ class Siklus
                 'status' => 'draf', 'created_at' => now(), 'updated_at' => now(),
             ]);
         }
+
+        Memo::flush();
     }
 }

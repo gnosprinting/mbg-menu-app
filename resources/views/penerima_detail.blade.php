@@ -1,8 +1,6 @@
 @extends('layouts.shell')
 @section('title','Detail Penerima')
 @section('content')
-@if(session('ok'))<div class="alert ok">✓ {{ session('ok') }}</div>@endif
-@if(session('galat'))<div class="alert bad">⚠ {{ session('galat') }}</div>@endif
 
 <div class="page-top">
   <div><h1>Detail Penerima</h1><p>{{ $row->lokasi }} · {{ $row->kategori }}</p></div>
@@ -23,13 +21,13 @@
 
   <div class="card">
     <div class="card-head"><div><h3>Hapus</h3><div class="sub">Hanya bila tidak ada data terkait</div></div></div>
-    <p style="font-size:11.8px;color:#39405A;line-height:1.6">
+    <p class="card-desc">
       Data ini terhubung ke <b>{{ $pmTerkait }}</b> PM alergi pada lokasi &amp; kategori yang sama.
       @if($pmTerkait > 0) Hapus dulu PM alergi tersebut sebelum menghapus penerima. @endif
     </p>
-    <form method="post" action="/penerima-kategori/{{ $row->id }}/hapus" onsubmit="return confirm('Hapus penerima ini?')">
+    <form method="post" action="/penerima-kategori/{{ $row->id }}/hapus" onsubmit="return confirm('Hapus penerima ini?')" style="margin-top:10px">
       @csrf
-      <button class="act act-del" style="margin-top:8px" title="Hapus penerima" aria-label="Hapus penerima" @if($pmTerkait) disabled @endif><i class="fa-solid fa-trash-can"></i></button>
+      <button class="btn danger sm" type="submit" @disabled($pmTerkait > 0)><i class="fa-solid fa-trash-can"></i> Hapus penerima</button>
     </form>
   </div>
 </div>

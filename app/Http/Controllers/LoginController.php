@@ -27,7 +27,12 @@ class LoginController extends Controller
             'password' => 'required|string',
         ]);
 
-        if (Auth::attempt($data, $r->boolean('ingat'))) {
+        $user = \App\Models\User::where('email', $data['email'])->first();
+        if ($user && ! $user->aktif) {
+            return back()->withErrors(['email' => 'Akun Anda sedang dinonaktifkan. Hubungi Admin SPPG.'])->onlyInput('email');
+        }
+
+        if (Auth::attempt($data + ['aktif' => true], $r->boolean('ingat'))) {
             $r->session()->regenerate();
 
             return redirect()->intended('/');

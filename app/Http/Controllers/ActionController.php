@@ -44,11 +44,14 @@ class ActionController extends Controller
     {
         $data = $r->validate([
             'nama' => 'required|string|max:120',
-            'kelompok' => 'required|string',
+            'kelompok' => 'required|string|max:30',
             'energi' => 'required|numeric|min:0',
             'protein' => 'required|numeric|min:0',
             'lemak' => 'required|numeric|min:0',
             'kh' => 'required|numeric|min:0',
+            'serat' => 'nullable|numeric|min:0',
+            'vit_a' => 'nullable|numeric|min:0',
+            'vit_b' => 'nullable|numeric|min:0',
             'natrium' => 'nullable|numeric|min:0',
             'bdd' => 'nullable|integer|min:1|max:100',
             'harga' => 'nullable|integer|min:0',
@@ -58,7 +61,9 @@ class ActionController extends Controller
         $id = DB::table('bahan')->insertGetId([
             'nama' => $data['nama'], 'kelompok' => $data['kelompok'],
             'energi' => $data['energi'], 'protein' => $data['protein'], 'lemak' => $data['lemak'],
-            'kh' => $data['kh'], 'natrium' => $data['natrium'] ?? 0, 'bdd' => $data['bdd'] ?? 100,
+            'kh' => $data['kh'], 'serat' => $data['serat'] ?? 0,
+            'vit_a' => $data['vit_a'] ?? 0, 'vit_b' => $data['vit_b'] ?? 0,
+            'natrium' => $data['natrium'] ?? 0, 'bdd' => $data['bdd'] ?? 100,
             'harga' => $data['harga'] ?? 0, 'satuan' => $data['satuan'] ?? 'kg',
             'created_at' => now(), 'updated_at' => now(),
         ]);
@@ -102,7 +107,7 @@ class ActionController extends Controller
             ]);
         }
 
-        return redirect('/siklus?hari='.Siklus::panjang())->with('ok', 'Menu hari '.$data['hari'].' disimpan.');
+        return redirect('/siklus')->with('ok', 'Menu hari '.$data['hari'].' disimpan.');
     }
 
     /** Tambahkan bahan ke menu; gram, versi, dan harga dikunci saat itu. */
@@ -192,6 +197,46 @@ class ActionController extends Controller
         return back()->with('ok', 'PM alergi ditambahkan.');
     }
 
+    /** Simpan menu pengganti untuk PM yang terpicu alergi pada hari tertentu. */
+    public function storePenggantiAlergi(Request $r)
+    {
+        $maks = Siklus::panjang();
+        $data = $r->validate([
+            'hari' => 'required|integer|min:1|max:'.$maks,
+            'pm_alergi_id' => 'required|integer|exists:pm_alergi,id',
+            'menu_pengganti' => 'required|string|max:160',
+            'catatan' => 'nullable|string|max:255',
+        ]);
+
+        $siklus = Siklus::aktif();
+        DB::table('pengganti_alergi')->updateOrInsert(
+            [
+                'siklus_id' => $siklus->id,
+                'hari' => $data['hari'],
+                'pm_alergi_id' => $data['pm_alergi_id'],
+            ],
+            [
+                'menu_pengganti' => trim($data['menu_pengganti']),
+                'catatan' => ! empty($data['catatan']) ? trim($data['catatan']) : null,
+                'updated_by' => auth()->id(),
+                'updated_at' => now(),
+                'created_at' => now(),
+            ]
+        );
+
+        return back()->with('ok', 'Menu pengganti alergi disimpan.');
+    }
+
+    /** Bersihkan riwayat unduhan laporan. */
+    public function clearRiwayatUnduhan()
+    {
+        if (\Illuminate\Support\Facades\Schema::hasTable('riwayat_unduhan')) {
+            DB::table('riwayat_unduhan')->delete();
+        }
+
+        return back()->with('ok', 'Riwayat unduhan dibersihkan.');
+    }
+
     /** Simpan tambahan 3B untuk kategori hamil/menyusui/preeklampsia. */
     public function storeTambahan3b(Request $r)
     {
@@ -243,15 +288,61 @@ class ActionController extends Controller
         return back()->with($hapus ? 'ok' : 'galat', $hapus ? 'Tambahan 3B dihapus.' : 'Tambahan 3B tidak ditemukan.');
     }
 
-    /** Simpan semua pengaturan yang dikirim form. */
+    /** Simpan pengaturan identitas SPPG dan ambang perhitungan (whitelist). */
     public function updatePengaturan(Request $r)
     {
-        // Form pengaturan mengirim pasangan kunci→nilai; simpan semua sebagai upsert.
-        foreach ($r->except('_token') as $k => $v) {
-            DB::table('pengaturan')->updateOrInsert(['kunci' => $k], ['nilai' => $v, 'updated_at' => now(), 'created_at' => now()]);
+        $data = $r->validate([
+            'sppg_nama' => 'nullable|string|max:120',
+            'sppg_yayasan' => 'nullable|string|max:120',
+            'sppg_telepon' => 'nullable|string|max:40',
+            'sppg_email' => 'nullable|email|max:120',
+            'sppg_alamat' => 'nullable|string|max:255',
+            'target_persen' => 'required|integer|min:5|max:100',
+            'buffer_belanja' => 'required|integer|min:0|max:50',
+            'natrium_max' => 'required|integer|min:50|max:3000',
+        ]);
+
+        foreach ($data as $k => $v) {
+            DB::table('pengaturan')->updateOrInsert(['kunci' => $k], ['nilai' => $v ?? '', 'updated_at' => now(), 'created_at' => now()]);
         }
 
         return back()->with('ok', 'Pengaturan disimpan.');
+    }
+
+    /** Simpan pilihan mode regulasi (Lama vs BGN 2026) dan parameter BGN — khusus Admin. */
+    public function updateRegulasi(Request $r)
+    {
+        $data = $r->validate([
+            'mode_regulasi' => 'required|in:lama,baru_2026',
+            'sppg_id' => 'nullable|string|max:60',
+            'pagu_kecil' => 'required|integer|min:1000|max:100000',
+            'pagu_besar' => 'required|integer|min:1000|max:100000',
+            'pagu_operasional' => 'required|integer|min:0|max:50000',
+            'pagu_insentif' => 'required|integer|min:0|max:50000',
+            'batas_lemak_max' => 'required|integer|min:10|max:60',
+            'batas_natrium_umum' => 'required|integer|min:200|max:3000',
+            'jadwal_3b' => 'nullable|string|max:80',
+            'slhs_nomor' => 'nullable|string|max:80',
+            'slhs_berlaku' => 'nullable|date',
+            'kepala_sppg_nama' => 'nullable|string|max:120',
+            'ahli_gizi_nama' => 'nullable|string|max:120',
+            'akuntan_nama' => 'nullable|string|max:120',
+        ]);
+
+        foreach ($data as $k => $v) {
+            DB::table('pengaturan')->updateOrInsert(
+                ['kunci' => $k],
+                ['nilai' => (string) ($v ?? ''), 'updated_at' => now(), 'created_at' => now()]
+            );
+        }
+
+        \Illuminate\Support\Facades\Cache::increment('mbg.cache_version');
+
+        $label = $data['mode_regulasi'] === 'baru_2026'
+            ? 'Peraturan Baru BGN 2026 (fitur baru aktif)'
+            : 'Mode Lama (standar awal)';
+
+        return back()->with('ok', 'Mode regulasi diperbarui ke: '.$label.'.');
     }
 
     /** Validasi dan ubah pola/panjang siklus aktif. */
@@ -280,8 +371,10 @@ class ActionController extends Controller
             'batas' => 'required|string|max:120',
             'nilai' => 'required|string|max:60',
             'status' => 'required|in:aman,deviasi',
-            'tindakan' => 'nullable|string|max:255',
+            'tindakan' => 'nullable|required_if:status,deviasi|string|max:255',
             'client_uuid' => 'nullable|string|max:36',
+        ], [
+            'tindakan.required_if' => 'Tindakan korektif wajib diisi bila status deviasi.',
         ]);
 
         // Kiriman ulang dari antrian offline tidak boleh menggandakan baris.
@@ -547,7 +640,7 @@ class ActionController extends Controller
             'name' => 'required|string|max:120',
             'email' => 'required|email|unique:users,email',
             'password' => 'required|string|min:6',
-            'peran' => 'required|in:admin,gizi,dapur,pengawas',
+            'peran' => 'required|in:admin,gizi,dapur,pengawas,akuntan',
             'lokasi_id' => 'nullable|integer|exists:lokasi,id',
         ]);
 
@@ -676,20 +769,22 @@ class ActionController extends Controller
             'jumlah' => 'required|integer|min:0',
         ]);
 
-        $this->catatPeriodePenerima((int) $data['lokasi_id'], (int) $data['kategori_id'], (int) $data['jumlah']);
+        $berubah = $this->catatPeriodePenerima((int) $data['lokasi_id'], (int) $data['kategori_id'], (int) $data['jumlah']);
 
-        return back()->with('ok', 'Penerima per kategori disimpan sebagai periode baru.');
+        return back()->with('ok', $berubah
+            ? 'Penerima per kategori disimpan sebagai periode baru.'
+            : 'Jumlah penerima sama dengan periode aktif — tidak ada perubahan.');
     }
 
     /** Catat jumlah penerima sebagai periode: baris lama ditutup, baris baru dibuka. */
-    private function catatPeriodePenerima(int $lokasiId, int $kategoriId, int $jumlah): void
+    private function catatPeriodePenerima(int $lokasiId, int $kategoriId, int $jumlah): bool
     {
         $aktif = DB::table('penerima_kategori')
             ->where('lokasi_id', $lokasiId)->where('kategori_id', $kategoriId)
             ->whereNull('berlaku_sampai')->first();
 
         if ($aktif && (int) $aktif->jumlah === $jumlah) {
-            return;
+            return false;
         }
 
         // Tutup periode lama dan buka periode baru dalam satu transaksi.
@@ -704,6 +799,8 @@ class ActionController extends Controller
                 'created_at' => now(), 'updated_at' => now(),
             ]);
         });
+
+        return true;
     }
 
     /** Ubah jumlah penerima; periode aktif membuat periode baru. */
@@ -801,10 +898,11 @@ class ActionController extends Controller
             : 'Bahan diperbarui (nilai gizi & harga tidak berubah, periode tetap).');
     }
 
-    /** Hapus bahan bila tidak dipakai menu/alergen dan bukan beras acuan. */
+    /** Hapus bahan bila tidak dipakai menu/tambahan 3B/alergen dan bukan beras acuan. */
     public function deleteBahan(int $id)
     {
         $menu = DB::table('menu_bahan')->where('bahan_id', $id)->count();
+        $tambahan = DB::table('menu_tambahan')->where('bahan_id', $id)->count();
         $alergen = DB::table('alergen_bahan')->where('bahan_id', $id)->count();
         $nama = DB::table('bahan')->where('id', $id)->value('nama');
 
@@ -813,8 +911,8 @@ class ActionController extends Controller
             return back()->with('galat', 'Bahan acuan nasi→beras tidak bisa dihapus.');
         }
 
-        if ($menu + $alergen > 0) {
-            return back()->with('galat', 'Bahan tidak bisa dihapus: dipakai di '.$menu.' baris menu dan '.$alergen.' relasi alergen.');
+        if ($menu + $tambahan + $alergen > 0) {
+            return back()->with('galat', 'Bahan tidak bisa dihapus: dipakai di '.$menu.' baris menu, '.$tambahan.' tambahan 3B, dan '.$alergen.' relasi alergen.');
         }
 
         DB::transaction(function () use ($id) {
@@ -862,7 +960,7 @@ class ActionController extends Controller
         $data = $r->validate([
             'name' => 'required|string|max:120',
             'email' => 'required|email|max:120|unique:users,email,'.$id,
-            'peran' => 'required|in:admin,gizi,dapur,pengawas',
+            'peran' => 'required|in:admin,gizi,dapur,pengawas,akuntan',
             'lokasi_id' => 'nullable|integer|exists:lokasi,id',
             'aktif' => 'nullable|boolean',
             'password' => 'nullable|string|min:6',

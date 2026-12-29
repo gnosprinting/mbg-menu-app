@@ -1,15 +1,25 @@
 @extends('layouts.shell')
 @section('title','Stok')
 @section('content')
-@php $boleh = fn (string $fitur) => \App\Services\Akses::boleh($fitur);
-  $num = fn ($v) => rtrim(rtrim(number_format((float) $v, 2, ',', '.'), '0'), ','); @endphp
-
-@if(session('ok'))<div class="alert ok">✓ {{ session('ok') }}</div>@endif
-@if(session('galat'))<div class="alert bad">⚠ {{ session('galat') }}</div>@endif
+@php
+  $boleh = fn (string $fitur) => \App\Services\Akses::boleh($fitur);
+  $num = fn ($v) => rtrim(rtrim(number_format((float) $v, 2, ',', '.'), '0'), ',');
+  $hariAktif = $hari ?? 3;
+  $jmlHari = $jumlah ?? 10;
+@endphp
 
 <div class="page-top">
-  <div><h1>Stok</h1><p>Dipotong otomatis dari menu hari 3 · {{ $penerima['total'] }} porsi · PO dari selisih kebutuhan</p></div>
-  <div class="actions"><button class="btn ghost">Unduh laporan</button>@if($boleh('stok.tulis'))<button class="btn" onclick="document.getElementById('form-mutasi').scrollIntoView({behavior:'smooth'})">+ Mutasi stok</button>@endif</div>
+  <div><h1>Stok</h1><p>Estimasi pemakaian lintas kategori hari {{ $hariAktif }} · {{ number_format($penerima['total'], 0, ',', '.') }} porsi · PO otomatis dari bahan di bawah minimum</p></div>
+  <div class="actions">
+    <form method="get" action="/stok" style="margin:0">
+      <select name="hari" onchange="this.form.submit()" aria-label="Pilih hari menu" style="border:1px solid var(--line);border-radius:10px;padding:7px 10px;font:inherit;font-size:11.8px">
+        @for($h = 1; $h <= $jmlHari; $h++)<option value="{{ $h }}" @selected($h == $hariAktif)>Hari {{ $h }}</option>@endfor
+      </select>
+    </form>
+    <a class="btn ghost" href="/export/stok.xlsx">Excel</a>
+    <a class="btn ghost" href="/export/stok.pdf">Unduh laporan</a>
+    @if($boleh('stok.tulis'))<button class="btn" onclick="document.getElementById('form-mutasi').scrollIntoView({behavior:'smooth'})">+ Mutasi stok</button>@endif
+  </div>
 </div>
 
 <div class="kpis">
@@ -51,7 +61,7 @@
       @endforeach
     </tbody>
   </table></div>
-  <div class="footnote">Sisa negatif berarti stok tidak cukup untuk menu hari ini — aplikasi mengusulkan PO dari selisih tersebut.</div>
+  <div class="footnote">Kolom “Dipakai hari ini” adalah estimasi kebutuhan lintas kategori (stok fisik baru berubah saat mutasi/penerimaan PO dicatat). Tombol “Buat PO” mengusulkan pembelian bahan yang stoknya di bawah minimum.</div>
 </div>
 
 <div class="grid {{ $boleh('stok.tulis') ? 'g-2' : '' }}" style="margin-top:14px">
@@ -79,7 +89,7 @@
 
   <div class="card">
     <div class="card-head"><div><h3>Mutasi terakhir</h3><div class="sub">8 transaksi</div></div></div>
-    <div class="table-wrap"><table>
+    <div class="table-wrap"><table class="tbl-compact">
       <thead><tr><th>Tanggal</th><th>Item</th><th>Jenis</th><th class="num">Qty</th><th>Keterangan</th></tr></thead>
       <tbody>
         @forelse($mutasi as $m)
@@ -169,7 +179,6 @@
   <div class="table-wrap"><table>
     <thead><tr><th>Nomor</th><th>Tanggal</th><th>Item</th><th class="num">Total</th><th>Status</th><th>Aksi</th></tr></thead>
     <tbody>
-      @php($peran = auth()->user()->peran ?? '')
       @forelse($po as $p)
         <tr>
           <td class="strong">{{ $p->nomor }}</td>
@@ -198,17 +207,25 @@
             @endif
           </td>
           <td style="white-space:nowrap">
-            @if($p->status === 'menunggu' && in_array($peran, ['admin', 'akuntan'], true))
+            @php($adaAksi = false)
+            @if($p->status === 'menunggu' && $boleh('po.setuju'))
+              @php($adaAksi = true)
               <x-act type="approve" :action="route('po.setujui', $p->id)" confirm="Setujui PO {{ $p->nomor }}?" />
+            @endif
+            @if($p->status === 'disetujui' && $boleh('po.terima'))
+              @php($adaAksi = true)
+              <x-act type="receive" :action="route('po.terima', $p->id)" confirm="Terima barang PO {{ $p->nomor }}? Stok akan bertambah." />
+            @endif
+            @if(in_array($p->status, ['menunggu', 'disetujui'], true) && $boleh('po.setuju'))
+              @php($adaAksi = true)
               <form method="post" action="{{ route('po.tolak', $p->id) }}" style="display:inline"
                     onsubmit="var a=prompt('Alasan menolak {{ $p->nomor }}?'); if(!a||!a.trim()) return false; this.alasan_tolak.value=a.trim(); return true;">
                 @csrf
                 <input type="hidden" name="alasan_tolak">
                 <button type="submit" class="act act-del" title="Tolak PO" aria-label="Tolak PO"><i class="fa-solid fa-ban"></i></button>
               </form>
-            @elseif($p->status === 'disetujui' && in_array($peran, ['admin', 'dapur'], true))
-              <x-act type="receive" :action="route('po.terima', $p->id)" confirm="Terima barang PO {{ $p->nomor }}? Stok akan bertambah." />
-            @else
+            @endif
+            @if(! $adaAksi)
               <span class="sub">—</span>
             @endif
           </td>

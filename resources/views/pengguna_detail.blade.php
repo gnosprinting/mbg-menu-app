@@ -1,8 +1,6 @@
 @extends('layouts.shell')
 @section('title','Detail Pengguna')
 @section('content')
-@if(session('ok'))<div class="alert ok">✓ {{ session('ok') }}</div>@endif
-@if($errors->any())<div class="alert bad">⚠ {{ $errors->first() }}</div>@endif
 
 <div class="page-top">
   <div><h1>Detail Pengguna</h1><p>{{ $u->name }} · {{ $u->email }}</p></div>

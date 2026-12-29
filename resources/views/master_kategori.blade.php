@@ -1,8 +1,7 @@
 @extends('layouts.shell')
 @section('title','Master Kategori')
 @section('content')
-@if(session('ok'))<div class="alert ok">✓ {{ session('ok') }}</div>@endif
-@if(session('galat'))<div class="alert bad">⚠ {{ session('galat') }}</div>@endif
+@php $fmtGram = fn ($v) => rtrim(rtrim(number_format((float) $v, 1, ',', '.'), '0'), ','); @endphp
 
 <div class="page-top">
   <div><h1>Master Kategori</h1><p>AKG, target 30%, dan profil gram per kategori penerima</p></div>
@@ -24,11 +23,11 @@
           <td class="num">{{ number_format($k->penerima, 0, ',', '.') }}</td>
           <td style="white-space:nowrap">
             @if($k->profil)
-              <span class="gchip" style="background:#FFF3D1;color:#8A6100">{{ rtrim(rtrim(number_format($k->profil->nasi, 0, ',', '.'), '0'), ',') }}</span>
-              <span class="gchip" style="background:#FFE0E5;color:#C2273C">{{ rtrim(rtrim(number_format($k->profil->hewani, 0, ',', '.'), '0'), ',') }}</span>
-              <span class="gchip" style="background:#F1EBFF;color:#5B2BE0">{{ rtrim(rtrim(number_format($k->profil->nabati, 0, ',', '.'), '0'), ',') }}</span>
-              <span class="gchip" style="background:#E7FBF2;color:#0E8F63">{{ rtrim(rtrim(number_format($k->profil->sayur, 0, ',', '.'), '0'), ',') }}</span>
-              <span class="gchip" style="background:#FFE9F4;color:#C0267B">{{ rtrim(rtrim(number_format($k->profil->buah, 0, ',', '.'), '0'), ',') }}</span>
+              <span class="gchip" style="background:#FFF3D1;color:#8A6100">{{ $fmtGram($k->profil->nasi) }}</span>
+              <span class="gchip" style="background:#FFE0E5;color:#C2273C">{{ $fmtGram($k->profil->hewani) }}</span>
+              <span class="gchip" style="background:#F1EBFF;color:#5B2BE0">{{ $fmtGram($k->profil->nabati) }}</span>
+              <span class="gchip" style="background:#E7FBF2;color:#0E8F63">{{ $fmtGram($k->profil->sayur) }}</span>
+              <span class="gchip" style="background:#FFE9F4;color:#C0267B">{{ $fmtGram($k->profil->buah) }}</span>
             @else — @endif
           </td>
           <td>

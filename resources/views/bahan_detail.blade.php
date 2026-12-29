@@ -1,7 +1,6 @@
 @extends('layouts.shell')
 @section('title','Detail Bahan')
 @section('content')
-@if(session('ok'))<div class="alert ok">✓ {{ session('ok') }}</div>@endif
 
 <div class="page-top">
   <div><h1>Detail Bahan</h1><p>{{ $b->nama }} · {{ $b->kelompok }} · {{ $b->sumber }}</p></div>
@@ -53,10 +52,14 @@
 
     <div class="card" style="margin-top:14px">
       <div class="card-head"><div><h3>Hapus bahan</h3><div class="sub">Hanya bila belum terafiliasi</div></div></div>
-      <p style="font-size:11.6px;color:#39405A">Dipakai di {{ $dipakai }} baris menu dan {{ $alergen->count() }} relasi alergen.</p>
-      <form method="post" action="/bahan/{{ $b->id }}/hapus" onsubmit="return confirm('Hapus bahan ini beserta riwayat periodenya?')">
+      @php $terkunciHapus = $dipakai > 0 || ($dipakaiTambahan ?? 0) > 0 || $alergen->count() > 0 || $b->nama === 'Beras putih'; @endphp
+      <p class="card-desc">
+        Dipakai di {{ $dipakai }} baris menu, {{ $dipakaiTambahan ?? 0 }} tambahan 3B, dan {{ $alergen->count() }} relasi alergen.
+        @if($b->nama === 'Beras putih') Bahan acuan konversi nasi→beras tidak dapat dihapus. @endif
+      </p>
+      <form method="post" action="/bahan/{{ $b->id }}/hapus" onsubmit="return confirm('Hapus bahan ini beserta riwayat periodenya?')" style="margin-top:10px">
         @csrf
-        <button class="act act-del" title="Hapus bahan" aria-label="Hapus bahan" @if($dipakai > 0 || $alergen->count() > 0) disabled @endif><i class="fa-solid fa-trash-can"></i></button>
+        <button class="btn danger sm" type="submit" @disabled($terkunciHapus)><i class="fa-solid fa-trash-can"></i> Hapus bahan</button>
       </form>
     </div>
   </div>
@@ -79,7 +82,14 @@
       @endforeach
     </tbody>
   </table></div>
-  <div class="footnote">Dipakai di {{ $terpakaiMenu->count() }} baris menu. Contoh: hari {{ $terpakaiMenu->first()->hari ?? '—' }} — {{ $terpakaiMenu->first()->menu ?? 'belum dipakai' }}.</div>
+  <div class="footnote">
+    Dipakai di {{ $terpakaiMenu->count() }} baris menu.
+    @if($terpakaiMenu->isNotEmpty())
+      Contoh: hari {{ $terpakaiMenu->first()->hari }} — {{ $terpakaiMenu->first()->menu }}.
+    @else
+      Belum dipakai pada resep menu aktif.
+    @endif
+  </div>
 </div>
 
 @endsection

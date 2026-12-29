@@ -1,8 +1,6 @@
 @extends('layouts.shell')
 @section('title','Master Penerima')
 @section('content')
-@if(session('ok'))<div class="alert ok">✓ {{ session('ok') }}</div>@endif
-@if(session('galat'))<div class="alert bad">⚠ {{ session('galat') }}</div>@endif
 
 <div class="page-top">
   <div><h1>Master Penerima Manfaat</h1><p>Jumlah penerima per lokasi dan kategori · tanpa porsi kecil/besar</p></div>
@@ -18,11 +16,11 @@
 
 <div class="card">
   <div class="card-head"><div><h3>Daftar lokasi &amp; penerima</h3><div class="sub">Setiap baris = satu kategori pada satu lokasi</div></div><div class="right"><span class="chip violet">{{ $lokasi->count() }} lokasi</span></div></div>
-  <div class="table-wrap"><table>
+  <div class="table-wrap"><table class="tbl-compact">
     <thead><tr><th>Lokasi</th><th>Kategori PM</th><th class="num">Jumlah</th><th class="num">PM alergi</th><th>Aksi</th></tr></thead>
     <tbody>
       @foreach($lokasi as $l)
-        <tr style="background:#FAFBFF">
+        <tr class="row-group">
           <td class="strong" rowspan="{{ max($l->baris->count(),1) + 1 }}">{{ $l->nama }}<div class="muted" style="font-weight:400">{{ ucfirst($l->jenis) }} · pagu Rp {{ number_format($l->pagu_harian, 0, ',', '.') }}</div></td>
           <td colspan="4" class="muted">Total {{ number_format($l->total, 0, ',', '.') }} porsi · {{ $l->baris->count() }} kategori</td>
         </tr>
@@ -30,7 +28,7 @@
           <tr>
             <td>{{ $b->kategori }}</td>
             <td class="num">{{ number_format($b->jumlah, 0, ',', '.') }}</td>
-            <td class="num">{{ $l->alergi }}</td>
+            <td class="num">{{ $b->alergi ?? 0 }}</td>
             <td><div class="act-row">
               <x-act type="view" :href="'/master-penerima/'.$b->id" />
               <x-act type="edit" :href="'/master-penerima/'.$b->id" fitur="master.tulis" />

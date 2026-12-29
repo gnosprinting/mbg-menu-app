@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Services\Memo;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -10,9 +11,10 @@ use Illuminate\Support\Facades\DB;
 /** Mencatat setiap aksi tulis (POST/PUT/DELETE) ke audit_log. */
 class AuditLog
 {
-    /** Catat request tulis ke audit_log lalu naikkan versi cache. */
+    /** Reset memo per request, catat request tulis ke audit_log, lalu naikkan versi cache. */
     public function handle(Request $request, Closure $next)
     {
+        Memo::flush();
         $response = $next($request);
 
         if (! in_array($request->method(), ['POST', 'PUT', 'PATCH', 'DELETE'], true)) {
@@ -44,7 +46,8 @@ class AuditLog
             // Audit tidak boleh memblokir aplikasi.
         }
 
-        // Setiap aksi tulis membatalkan cache agregat (Beranda).
+        // Setiap aksi tulis membatalkan cache agregat & memo in-memory.
+        Memo::flush();
         try {
             Cache::forever('mbg.cache_version', ((int) Cache::get('mbg.cache_version', 1)) + 1);
         } catch (\Throwable $e) {

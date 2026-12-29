@@ -33,6 +33,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/stok', [PageController::class, 'stok'])->name('stok');
     Route::get('/haccp', [PageController::class, 'haccp'])->name('haccp');
     Route::get('/sisa', [PageController::class, 'sisa'])->name('sisa');
+    Route::get('/cari', [PageController::class, 'cari'])->name('cari');
 
     // Master data — hanya admin dan ahli gizi.
     Route::get('/master-penerima', [PageController::class, 'masterPenerima'])->middleware('peran:admin,gizi')->name('master-penerima');
@@ -41,7 +42,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/master-bahan/{id}', [PageController::class, 'bahanDetail'])->middleware('peran:admin,gizi')->name('bahan.detail');
     Route::get('/master-kategori', [PageController::class, 'masterKategori'])->middleware('peran:admin,gizi')->name('master-kategori');
     Route::get('/master-alergen', [PageController::class, 'masterAlergen'])->middleware('peran:admin,gizi')->name('master-alergen');
-    Route::get('/sumber', [PageController::class, 'sumber'])->middleware('peran:admin,gizi')->name('sumber');
+    Route::get('/sumber', [PageController::class, 'sumber'])->middleware('peran:admin,gizi,dapur,akuntan')->name('sumber');
     Route::get('/laporan', [PageController::class, 'laporan'])->name('laporan');
     Route::get('/pengguna', [PageController::class, 'pengguna'])->middleware('peran:admin')->name('pengguna');
     Route::get('/pengguna/{id}', [PageController::class, 'penggunaDetail'])->middleware('peran:admin')->name('pengguna.detail');
@@ -52,10 +53,23 @@ Route::middleware('auth')->group(function () {
     Route::get('/export/komposisi.pdf', [ExportController::class, 'komposisiPdf'])->name('export.komposisi.pdf');
     Route::get('/export/komposisi.xlsx', [ExportController::class, 'komposisiXlsx'])->name('export.komposisi.xlsx');
     Route::get('/export/capaian.pdf', [ExportController::class, 'capaianPdf'])->name('export.capaian.pdf');
+    Route::get('/export/capaian.xlsx', [ExportController::class, 'capaianXlsx'])->name('export.capaian.xlsx');
     Route::get('/export/kebutuhan.pdf', [ExportController::class, 'kebutuhanPdf'])->name('export.kebutuhan.pdf');
     Route::get('/export/kebutuhan.xlsx', [ExportController::class, 'kebutuhanXlsx'])->name('export.kebutuhan.xlsx');
     Route::get('/export/alergi.pdf', [ExportController::class, 'alergiPdf'])->name('export.alergi.pdf');
     Route::get('/export/alergi.xlsx', [ExportController::class, 'alergiXlsx'])->name('export.alergi.xlsx');
+    Route::get('/export/stok.pdf', [ExportController::class, 'stokPdf'])->name('export.stok.pdf');
+    Route::get('/export/stok.xlsx', [ExportController::class, 'stokXlsx'])->name('export.stok.xlsx');
+    Route::get('/export/haccp.pdf', [ExportController::class, 'haccpPdf'])->name('export.haccp.pdf');
+    Route::get('/export/haccp.xlsx', [ExportController::class, 'haccpXlsx'])->name('export.haccp.xlsx');
+    Route::get('/export/sisa.pdf', [ExportController::class, 'sisaPdf'])->name('export.sisa.pdf');
+    Route::get('/export/sisa.xlsx', [ExportController::class, 'sisaXlsx'])->name('export.sisa.xlsx');
+    // Format laporan terbaru BGN (SK 401.1/2025, Perban 5/2026 & 13/2026, SPJ Banper)
+    Route::get('/export/harian-sppg.pdf', [ExportController::class, 'harianSppgPdf'])->name('export.harian-sppg.pdf');
+    Route::get('/export/bast.pdf', [ExportController::class, 'bastPdf'])->name('export.bast.pdf');
+    Route::get('/export/spj-keuangan.pdf', [ExportController::class, 'spjKeuanganPdf'])->name('export.spj.pdf');
+    Route::get('/export/spj-keuangan.xlsx', [ExportController::class, 'spjKeuanganXlsx'])->name('export.spj.xlsx');
+    Route::get('/export/pelaksanaan-sppg.pdf', [ExportController::class, 'pelaksanaanSppgPdf'])->name('export.pelaksanaan.pdf');
 
     // Tulis menu, master, pengaturan, dan data gizi — admin & ahli gizi.
     Route::middleware('peran:admin,gizi')->group(function () {
@@ -66,6 +80,7 @@ Route::middleware('auth')->group(function () {
         Route::post('/menu-tambahan-3b', [ActionController::class, 'storeTambahan3b'])->name('menu-tambahan.store');
         Route::post('/menu-tambahan-3b/{id}/hapus', [ActionController::class, 'deleteTambahan3b'])->name('menu-tambahan.delete');
         Route::post('/pm-alergi', [ActionController::class, 'storePmAlergi'])->name('pm.store');
+        Route::post('/alergi/pengganti', [ActionController::class, 'storePenggantiAlergi'])->name('alergi.pengganti');
         Route::post('/pengaturan', [ActionController::class, 'updatePengaturan'])->name('pengaturan.update');
         Route::post('/pengaturan/siklus', [ActionController::class, 'updateSiklus'])->name('pengaturan.siklus');
         Route::post('/bahan/{id}', [ActionController::class, 'updateBahan'])->name('bahan.update');
@@ -85,16 +100,21 @@ Route::middleware('auth')->group(function () {
         Route::post('/pengaturan/logo', [ActionController::class, 'uploadLogo'])->name('pengaturan.logo');
     });
 
-    // tulis operasional
-    Route::middleware('peran:admin,gizi,dapur,akuntan')->group(function () {
-        Route::post('/stok/mutasi', [ActionController::class, 'storeMutasi'])->name('stok.mutasi');
+    // tulis HACCP & sisa makanan — termasuk pengawas HACCP
+    Route::middleware('peran:admin,gizi,dapur,pengawas')->group(function () {
         Route::post('/haccp', [ActionController::class, 'storeHaccp'])->name('haccp.store');
         Route::post('/haccp/{log}/tutup', [ActionController::class, 'tutupDeviasi'])->name('haccp.tutup');
         Route::post('/sisa', [ActionController::class, 'storeSisa'])->name('sisa.store');
+    });
+
+    // tulis operasional stok, PO, dan harga acuan
+    Route::middleware('peran:admin,gizi,dapur,akuntan')->group(function () {
+        Route::post('/stok/mutasi', [ActionController::class, 'storeMutasi'])->name('stok.mutasi');
         Route::post('/po', [ActionController::class, 'buatPo'])->name('po.store');
         Route::post('/po/manual', [ActionController::class, 'storePoManual'])->name('po.manual');
         Route::post('/harga-acuan/apply', [ActionController::class, 'applyHargaAcuan'])->name('harga.acuan.apply');
         Route::post('/harga-acuan/tarik', [ActionController::class, 'tarikHargaAcuan'])->name('harga.acuan.tarik');
+        Route::post('/laporan/riwayat/bersihkan', [ActionController::class, 'clearRiwayatUnduhan'])->name('laporan.riwayat.clear');
     });
 
 
@@ -108,6 +128,7 @@ Route::middleware('auth')->group(function () {
     });
 
     Route::middleware('peran:admin')->group(function () {
+        Route::post('/pengaturan/regulasi', [ActionController::class, 'updateRegulasi'])->name('pengaturan.regulasi');
         Route::post('/pengguna', [ActionController::class, 'storeUser'])->name('pengguna.store');
         Route::post('/pengguna/{id}', [ActionController::class, 'updateUser'])->name('pengguna.update');
         Route::post('/pengguna/{id}/toggle', [ActionController::class, 'toggleUser'])->name('pengguna.toggle');
