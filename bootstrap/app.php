@@ -25,6 +25,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'peran' => \App\Http\Middleware\PeranMiddleware::class,
         ]);
+        $middleware->appendToGroup('web', \App\Http\Middleware\DemoGuard::class);
         $middleware->appendToGroup('web', \App\Http\Middleware\AuditLog::class);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

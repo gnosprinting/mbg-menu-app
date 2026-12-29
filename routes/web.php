@@ -13,7 +13,14 @@ use App\Http\Controllers\ActionController;
 use App\Http\Controllers\ExportController;
 use App\Http\Controllers\LoginController;
 use App\Http\Controllers\PageController;
+use App\Http\Controllers\PublicController;
 use Illuminate\Support\Facades\Route;
+
+// Halaman publik: Landing / Home, Penawaran, dan Pintu Masuk Demo Interaktif.
+Route::get('/', [PublicController::class, 'root'])->name('root');
+Route::get('/home', [PublicController::class, 'home'])->name('home');
+Route::get('/demo', [PublicController::class, 'demo'])->name('demo');
+Route::post('/demo/masuk', [PublicController::class, 'masukDemo'])->name('demo.masuk');
 
 // Autentikasi: tamu hanya boleh membuka form/login; logout butuh sesi aktif.
 Route::get('/login', [LoginController::class, 'form'])->name('login')->middleware('guest');
@@ -22,7 +29,7 @@ Route::post('/logout', [LoginController::class, 'logout'])->middleware('auth');
 
 Route::middleware('auth')->group(function () {
     // Halaman baca — semua peran yang sudah login boleh melihat ringkasan.
-    Route::get('/', [PageController::class, 'beranda'])->name('beranda');
+    Route::get('/beranda', [PageController::class, 'beranda'])->name('beranda');
     Route::get('/siklus', [PageController::class, 'siklus'])->name('siklus');
     Route::get('/siklus/{id}', [PageController::class, 'siklusDetail'])->name('siklus.detail');
     Route::get('/komposisi', [PageController::class, 'komposisi'])->name('komposisi');

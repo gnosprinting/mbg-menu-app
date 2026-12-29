@@ -51,7 +51,7 @@
     </div>
     <div class="right">
       <h2>Masuk</h2>
-      <p class="sub">Gunakan akun SPPG Anda.</p>
+      <p class="sub">Gunakan akun SPPG Anda atau <a href="/home" style="color:#5B3BE8;font-weight:600;text-decoration:none">lihat halaman beranda &amp; penawaran</a>.</p>
 
       @if($errors->any())
         <div class="alert bad">⚠ {{ $errors->first() }}</div>
@@ -71,7 +71,18 @@
         <button class="btn">Masuk</button>
       </form>
 
-      @if(! app()->isProduction())
+      @if(\App\Services\Demo::enabled())
+      <div class="demo" style="background:#F7F4FF;border:1px solid #DDD2FF;border-radius:14px;padding:12px 14px;margin-top:16px">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:6px">
+          <b style="color:#4A25C9"><i class="fa-solid fa-bolt"></i> Mode Demo Aktif (Reset {{ \App\Services\Demo::resetHours() }} Jam)</b>
+          <a href="/demo" style="background:#5B3BE8;color:#fff;padding:5px 11px;border-radius:99px;font-size:11px;font-weight:700;text-decoration:none">Masuk Demo 1-Klik →</a>
+        </div>
+        <div>Sandi semua akun demo: <code>password</code> · Reset otomatis dalam <b>{{ \App\Services\Demo::remainingHuman() }}</b>.</div>
+        <div style="margin-top:4px">
+          <code>admin@wareg.id</code> (Admin) · <code>rina@wareg.id</code> (Gizi) · <code>sari@wareg.id</code> (Dapur) · <code>haccp@wareg.id</code> (Pengawas) · <code>akuntan@wareg.id</code> (Akuntan)
+        </div>
+      </div>
+      @elseif(! app()->isProduction())
       <div class="demo">
         <b>Akun demo</b> — kata sandi semua: <code>password</code><br>
         <code>admin@wareg.id</code> — Admin SPPG<br>

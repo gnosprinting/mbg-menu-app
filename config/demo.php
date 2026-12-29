@@ -1,0 +1,19 @@
+<?php
+
+return [
+    // Aktifkan mode demo lewat APP_DEMO=true di .env (default false agar aman di produksi SPPG non-demo).
+    'enabled' => (bool) env('APP_DEMO', false),
+
+    // Interval reset otomatis ke data awal (jam).
+    'reset_hours' => max(1, (int) env('DEMO_RESET_HOURS', 24)),
+
+    // Batas aksi tulis per IP per jam pada mode demo agar database tidak di-spam.
+    'max_writes_per_hour' => max(10, (int) env('DEMO_MAX_WRITES_PER_HOUR', 60)),
+
+    // Kontak komersial untuk tombol penawaran di halaman Home.
+    'wa_number' => env('APP_WA_NUMBER', '6282211334545'),
+    'contact_name' => env('APP_CONTACT_NAME', 'Anjar'),
+    'contact_email' => env('APP_CONTACT_EMAIL', 'teknobara.corp@gmail.com'),
+    'company_name' => env('APP_COMPANY_NAME', 'CV. Teknobara'),
+    'company_url' => env('APP_COMPANY_URL', 'https://teknobara.co.id/'),
+];

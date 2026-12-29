@@ -32,9 +32,6 @@ if [ ! -f /var/www/html/vendor/autoload.php ] || [ "$CUR_HASH" != "$VOL_HASH" ];
     fi
 fi
 
-chown -R www-data:www-data /var/www/html/storage /var/www/html/bootstrap/cache || true
-chmod -R ug+rwx /var/www/html/storage /var/www/html/bootstrap/cache || true
-
 if [ ! -e /var/www/html/public/storage ] || [ -L /var/www/html/public/storage ]; then
     rm -rf /var/www/html/public/storage || true
     ln -s ../storage/app/public /var/www/html/public/storage || true
@@ -45,5 +42,8 @@ if [ -f /var/www/html/artisan ] && [ -f /var/www/html/vendor/autoload.php ]; the
     php /var/www/html/artisan route:cache --ansi || true
     php /var/www/html/artisan view:cache --ansi || true
 fi
+
+chown -R www-data:www-data /var/www/html/storage /var/www/html/bootstrap/cache || true
+chmod -R ug+rwx /var/www/html/storage /var/www/html/bootstrap/cache || true
 
 exec "$@"

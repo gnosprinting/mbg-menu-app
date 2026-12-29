@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>@yield('title', 'Menu MBG') · SPPG</title>
 <link rel="stylesheet" href="/vendor/fontawesome/css/all.min.css">
-<link rel="stylesheet" href="/css/ui.css?v=12">
+<link rel="stylesheet" href="/css/ui.css?v=13">
 <script>document.documentElement.dataset.theme = localStorage.getItem("mbg-theme") || "light";</script>
 <meta name="csrf-token" content="{{ csrf_token() }}">
 <script src="/js/search-select.js?v=3" defer></script>
@@ -33,7 +33,7 @@ $I = [
  'download' => 'fa-download',
  'logout'   => 'fa-arrow-right-from-bracket',
 ];
-$nav = fn (string $path) => ($path === '/' ? request()->is('/') : (request()->is($path) || request()->is($path.'/*'))) ? 'on' : '';
+$nav = fn (string $path) => ($path === '/' ? (request()->is('/') || request()->is('beranda')) : (request()->is($path) || request()->is($path.'/*'))) ? 'on' : '';
 $boleh = fn (string $fitur) => \App\Services\Akses::boleh($fitur);
 $logo = \App\Services\Regulasi::setting('logo');
 $sppgNama = \App\Services\Regulasi::setting('sppg_nama', 'SPPG');
@@ -183,6 +183,25 @@ if ($poMenungguCount > 0) {
     </header>
 
     <main class="content">
+      @if(\App\Services\Demo::enabled())
+        @php $curPeran = auth()->user()?->peran; @endphp
+        <div class="demo-bar" role="region" aria-label="Status Mode Demo">
+          <div class="demo-meta">
+            <span class="demo-pill"><i class="fa-solid fa-bolt"></i> MODE DEMO</span>
+            <span>Inputan dibatasi &amp; otomatis kembali ke setelan awal tiap <b>{{ \App\Services\Demo::resetHours() }} jam</b> (berikutnya dalam <b>{{ \App\Services\Demo::remainingHuman() }}</b>).</span>
+          </div>
+          <div class="demo-switch">
+            @foreach(['admin' => 'Admin', 'gizi' => 'Gizi', 'dapur' => 'Dapur', 'pengawas' => 'Pengawas', 'akuntan' => 'Akuntan'] as $k => $lbl)
+              <form method="post" action="/demo/masuk" style="margin:0">
+                @csrf
+                <input type="hidden" name="peran" value="{{ $k }}">
+                <button class="demo-role-btn {{ $curPeran === $k ? 'on' : '' }}" type="submit" title="Ganti peran demo ke {{ $lbl }}">{{ $lbl }}</button>
+              </form>
+            @endforeach
+            <a class="demo-home" href="/home">Info &amp; Penawaran ↗</a>
+          </div>
+        </div>
+      @endif
       @if(session('ok'))<div class="alert ok">✓ <span style="white-space:pre-line">{{ session('ok') }}</span></div>@endif
       @if(session('galat'))<div class="alert bad">⚠ <span style="white-space:pre-line">{{ session('galat') }}</span></div>@endif
       @if($errors->any())
