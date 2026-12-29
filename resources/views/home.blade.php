@@ -151,7 +151,9 @@
   .p-card.dark .p-feats li{color:#CBD5E1}
   .p-feats i{color:var(--emerald);margin-top:4px;font-size:12px;flex:none}
   .p-card.dark .p-feats i{color:#34D399}
-  .credit-note{background:var(--amber-soft);border:1px solid var(--amber-border);color:var(--amber);border-radius:12px;padding:10px 12px;font-size:12px;line-height:1.5;margin-bottom:16px}
+  .p-feats code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px;padding:1px 6px;border-radius:6px;white-space:nowrap}
+  .p-card.dark .p-feats code{background:rgba(255,255,255,.12);color:#E2E8F0}
+  .credit-note{background:var(--primary-soft);border:1px solid var(--primary-border);color:#3B1D8F;border-radius:12px;padding:10px 12px;font-size:12px;line-height:1.5;margin-bottom:16px}
   .p-card .btn{width:100%}
 
   /* Terms Accordion & Dark CTA Banner */
@@ -184,6 +186,10 @@
   .foot-links a:hover{color:var(--primary)}
   .foot-dev{margin-top:18px;padding-top:18px;border-top:1px solid #F1F5F9;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:12.5px}
   .foot-dev a{color:var(--primary);font-weight:700}
+  .foot-by{display:inline-flex;align-items:center;gap:8px}
+  .foot-by a{display:inline-flex;align-items:center;transition:opacity .16s}
+  .foot-by a:hover{opacity:.8}
+  .foot-by img{height:21px;width:auto;display:block}
 
   @media (max-width:1024px){
     .hero-grid,.work-grid,.faq-grid{grid-template-columns:1fr}
@@ -513,19 +519,19 @@
           <h3>Setup SPPG Starter</h3>
           <p class="p-sub">Cocok untuk 1 dapur SPPG yang ingin langsung operasional rapi tanpa repot teknis.</p>
           <div class="p-price">
-            <b>Rp 2.900.000</b>
-            <span>per tahun · sudah termasuk setup awal (≈ Rp 242 rb/bln)</span>
+            <b>Rp 2.550.000</b>
+            <span>per tahun · sudah termasuk setup awal (≈ Rp 213 rb/bln)</span>
           </div>
           <ul class="p-feats">
-            <li><i class="fa-solid fa-check"></i> Subdomain siap pakai &amp; SSL aktif</li>
-            <li><i class="fa-solid fa-check"></i> Impor data penerima, bahan &amp; profil SPPG awal</li>
-            <li><i class="fa-solid fa-check"></i> 5 peran pengguna (Admin, Gizi, Dapur, Pengawas, Akuntan)</li>
-            <li><i class="fa-solid fa-check"></i> Sesi orientasi online 60 menit &amp; dukungan 30 hari</li>
+            <li><i class="fa-solid fa-check"></i><span>Subdomain siap pakai &amp; SSL aktif</span></li>
+            <li><i class="fa-solid fa-check"></i><span>Impor data penerima, bahan &amp; profil SPPG awal</span></li>
+            <li><i class="fa-solid fa-check"></i><span>5 peran pengguna (Admin, Gizi, Dapur, Pengawas, Akuntan)</span></li>
+            <li><i class="fa-solid fa-check"></i><span>Sesi orientasi online 60 menit &amp; dukungan 30 hari</span></li>
           </ul>
           <div class="credit-note">
-            <b><i class="fa-solid fa-gift"></i> Jaminan Kredit Upgrade 60 Hari:</b> Jika upgrade ke paket SPPG Pro atau Yayasan Mandiri dalam 60 hari, biaya Starter diperhitungkan 100% sebagai potongan.
+            <b><i class="fa-solid fa-arrow-up-right-dots"></i> Upgrade Fleksibel:</b> Dapat ditingkatkan ke paket SPPG Pro atau Custom kapan saja tanpa kehilangan data, dengan penyesuaian selisih biaya secara prorata.
           </div>
-          <a class="btn btn-outline" href="{{ $waText('Halo CV. Teknobara, saya tertarik dengan paket Setup SPPG Starter (1 Tahun) untuk aplikasi Menu MBG.') }}" target="_blank" rel="noopener">
+          <a class="btn btn-outline" href="{{ $waText('Halo Teknobara, saya tertarik dengan paket Setup SPPG Starter (1 Tahun) untuk aplikasi Menu MBG.') }}" target="_blank" rel="noopener">
             <i class="fa-brands fa-whatsapp"></i> Pesan Setup Starter
           </a>
         </article>
@@ -536,17 +542,17 @@
           <h3>Langganan SPPG Pro</h3>
           <p class="p-sub">Layanan cloud terkelola penuh dengan pembaruan Juknis BGN otomatis &amp; backup harian.</p>
           <div class="p-price">
-            <b>Rp 4.950.000</b>
-            <span>per tahun · cloud terkelola penuh (≈ Rp 412 rb/bln)</span>
+            <b>Rp 5.500.000</b>
+            <span>per tahun · cloud terkelola penuh (≈ Rp 458 rb/bln)</span>
           </div>
           <ul class="p-feats">
-            <li><i class="fa-solid fa-check"></i> Semua fitur Starter + Mode Regulasi BGN 2026 &amp; Mode Lama</li>
-            <li><i class="fa-solid fa-check"></i> 14+ ekspor PDF &amp; Excel resmi (Harian, BAST, SPJ, Lampiran XVI)</li>
-            <li><i class="fa-solid fa-check"></i> Update otomatis setiap ada revisi Juknis/Perban BGN</li>
-            <li><i class="fa-solid fa-check"></i> Backup database harian &amp; dukungan prioritas via WhatsApp</li>
-            <li><i class="fa-solid fa-check"></i> Kop surat, logo SPPG &amp; penandatangan resmi</li>
+            <li><i class="fa-solid fa-check"></i><span>Semua fitur Starter + Mode Regulasi BGN 2026 &amp; Mode Lama</span></li>
+            <li><i class="fa-solid fa-check"></i><span>14+ ekspor PDF &amp; Excel resmi (Harian, BAST, SPJ, Lampiran XVI)</span></li>
+            <li><i class="fa-solid fa-check"></i><span>Update otomatis setiap ada revisi Juknis/Perban BGN</span></li>
+            <li><i class="fa-solid fa-check"></i><span>Backup database harian &amp; dukungan prioritas via WhatsApp</span></li>
+            <li><i class="fa-solid fa-check"></i><span>Kop surat, logo SPPG &amp; penandatangan resmi</span></li>
           </ul>
-          <a class="btn btn-primary" href="{{ $waText('Halo CV. Teknobara, saya ingin berlangganan paket SPPG Pro (1 Tahun) untuk aplikasi Menu MBG.') }}" target="_blank" rel="noopener">
+          <a class="btn btn-primary" href="{{ $waText('Halo Teknobara, saya ingin berlangganan paket SPPG Pro (1 Tahun) untuk aplikasi Menu MBG.') }}" target="_blank" rel="noopener">
             <i class="fa-brands fa-whatsapp"></i> Pilih SPPG Pro
           </a>
         </article>
@@ -557,17 +563,17 @@
           <h3>Yayasan / Custom Domain</h3>
           <p class="p-sub">Untuk yayasan/mitra pengelola banyak dapur atau instalasi penuh di server &amp; domain sendiri.</p>
           <div class="p-price">
-            <b>Rp 9.500.000</b>
-            <span>per tahun · atau opsi lisensi self-hosted cPanel / Docker (≈ Rp 792 rb/bln)</span>
+            <b>Rp 13.900.000</b>
+            <span>per tahun · domain sendiri atau self-hosted cPanel / Docker (≈ Rp 1,16 jt/bln)</span>
           </div>
           <ul class="p-feats">
-            <li><i class="fa-solid fa-check"></i> Domain sendiri (mis. <code>mbg.yayasananda.id</code>) &amp; white-label</li>
-            <li><i class="fa-solid fa-check"></i> Bisa deploy di cPanel, VPS, atau Docker milik yayasan</li>
-            <li><i class="fa-solid fa-check"></i> Penyesuaian format kop/BAST/SPJ sesuai kebutuhan daerah</li>
-            <li><i class="fa-solid fa-check"></i> Pendampingan migrasi data &amp; pelatihan tim inti</li>
-            <li><i class="fa-solid fa-check"></i> Dukungan teknis langsung bersama engineer {{ $companyName }}</li>
+            <li><i class="fa-solid fa-check"></i><span>Domain sendiri (mis. <code>mbg.yayasananda.id</code>) &amp; white-label</span></li>
+            <li><i class="fa-solid fa-check"></i><span>Bisa deploy di cPanel, VPS, atau Docker milik yayasan</span></li>
+            <li><i class="fa-solid fa-check"></i><span>Penyesuaian format kop/BAST/SPJ sesuai kebutuhan daerah</span></li>
+            <li><i class="fa-solid fa-check"></i><span>Pendampingan migrasi data &amp; pelatihan tim inti</span></li>
+            <li><i class="fa-solid fa-check"></i><span>Dukungan teknis langsung bersama engineer {{ $companyName }}</span></li>
           </ul>
-          <a class="btn btn-light" href="{{ $waText('Halo CV. Teknobara, saya ingin berdiskusi mengenai paket Yayasan / Custom Domain untuk aplikasi Menu MBG.') }}" target="_blank" rel="noopener">
+          <a class="btn btn-light" href="{{ $waText('Halo Teknobara, saya ingin berdiskusi mengenai paket Yayasan / Custom Domain (1 Tahun) untuk aplikasi Menu MBG.') }}" target="_blank" rel="noopener">
             <i class="fa-brands fa-whatsapp"></i> Diskusikan Paket Mandiri
           </a>
         </article>
@@ -614,7 +620,7 @@
         <p class="sec-desc">Masih ada pertanyaan seputar regulasi BGN, keamanan data, atau instalasi di server SPPG Anda? Tim kami siap membantu lewat WhatsApp.</p>
         <div style="margin-top:20px;display:flex;gap:10px;flex-wrap:wrap">
           <a class="btn btn-primary btn-sm" href="/demo">Coba Demo Sekarang</a>
-          <a class="btn btn-outline btn-sm" href="{{ $waText('Halo CV. Teknobara, saya ingin bertanya mengenai aplikasi Menu MBG.') }}" target="_blank" rel="noopener">Tanya via WhatsApp</a>
+          <a class="btn btn-outline btn-sm" href="{{ $waText('Halo Teknobara, saya ingin bertanya mengenai aplikasi Menu MBG.') }}" target="_blank" rel="noopener">Tanya via WhatsApp</a>
         </div>
       </div>
 
@@ -662,7 +668,12 @@
     </div>
     <div class="foot-dev">
       <span>© {{ date('Y') }} Menu MBG · Sistem Manajemen Menu &amp; Operasional SPPG</span>
-      <span>Dikembangkan oleh <a href="{{ $companyUrl }}" target="_blank" rel="noopener">{{ $companyName }}</a></span>
+      <span class="foot-by">
+        <span>Dikembangkan oleh</span>
+        <a href="{{ $companyUrl }}" target="_blank" rel="noopener" title="Kunjungi {{ $companyName }}">
+          <img src="/img/teknobara-logo.svg" alt="{{ $companyName }}">
+        </a>
+      </span>
     </div>
   </div>
 </footer>

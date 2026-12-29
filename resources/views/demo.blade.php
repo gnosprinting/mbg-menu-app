@@ -63,6 +63,10 @@
   .notice-off{background:#FEF3C7;border:1px solid #FDE68A;color:#92400E;border-radius:16px;padding:16px 18px;font-size:13.5px;margin-top:18px;display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
   .foot{border-top:1px solid var(--line);padding:22px 0 34px;color:var(--muted);font-size:12.5px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
   .foot a{color:var(--primary);font-weight:600}
+  .foot-by{display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .foot-by a{display:inline-flex;align-items:center;transition:opacity .16s}
+  .foot-by a:hover{opacity:.8}
+  .foot-by img{height:20px;width:auto;display:block}
   @media (max-width:960px){.roles{grid-template-columns:repeat(2,1fr)}.rules{grid-template-columns:repeat(2,1fr)}}
   @media (max-width:640px){
     .roles,.rules{grid-template-columns:1fr}
@@ -192,7 +196,12 @@
 </main>
 
 <footer class="wrap foot">
-  <div>© {{ date('Y') }} Menu MBG · Dikembangkan oleh <a href="{{ config('demo.company_url', 'https://teknobara.co.id/') }}" target="_blank" rel="noopener">{{ config('demo.company_name', 'CV. Teknobara') }}</a></div>
+  <div class="foot-by">
+    <span>© {{ date('Y') }} Menu MBG · Dikembangkan oleh</span>
+    <a href="{{ config('demo.company_url', 'https://teknobara.co.id/') }}" target="_blank" rel="noopener" title="Kunjungi {{ config('demo.company_name', 'Teknobara') }}">
+      <img src="/img/teknobara-logo.svg" alt="{{ config('demo.company_name', 'Teknobara') }}">
+    </a>
+  </div>
   <div style="display:flex;gap:16px;flex-wrap:wrap">
     <a href="/home">Halaman Utama</a>
     <a href="/home#penawaran">Lihat Penawaran</a>

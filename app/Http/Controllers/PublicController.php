@@ -35,7 +35,7 @@ class PublicController extends Controller
         $wa = config('demo.wa_number', '6282211334545');
         $contactName = config('demo.contact_name', 'Anjar');
         $contactEmail = config('demo.contact_email', 'teknobara.corp@gmail.com');
-        $companyName = config('demo.company_name', 'CV. Teknobara');
+        $companyName = config('demo.company_name', 'Teknobara');
         $companyUrl = config('demo.company_url', 'https://teknobara.co.id/');
         $totalBahan = 1021;
         $totalKategori = 14;

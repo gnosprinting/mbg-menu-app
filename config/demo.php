@@ -14,6 +14,6 @@ return [
     'wa_number' => env('APP_WA_NUMBER', '6282211334545'),
     'contact_name' => env('APP_CONTACT_NAME', 'Anjar'),
     'contact_email' => env('APP_CONTACT_EMAIL', 'teknobara.corp@gmail.com'),
-    'company_name' => env('APP_COMPANY_NAME', 'CV. Teknobara'),
+    'company_name' => env('APP_COMPANY_NAME', 'Teknobara'),
     'company_url' => env('APP_COMPANY_URL', 'https://teknobara.co.id/'),
 ];

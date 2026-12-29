@@ -31,8 +31,13 @@ class DemoAndHomeTest extends TestCase
             ->assertSee('Menu MBG')
             ->assertSee('Penawaran Implementasi')
             ->assertSee('Setup SPPG Starter')
+            ->assertSee('Rp 2.550.000')
             ->assertSee('Langganan SPPG Pro')
+            ->assertSee('Rp 5.500.000')
             ->assertSee('Yayasan / Custom Domain')
+            ->assertSee('Rp 13.900.000')
+            ->assertSee('/img/teknobara-logo.svg')
+            ->assertDontSee('CV. Teknobara')
             ->assertSee('/demo');
 
         $this->get('/home')
