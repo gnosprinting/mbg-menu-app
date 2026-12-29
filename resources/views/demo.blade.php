@@ -66,7 +66,7 @@
   .foot-by{display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap}
   .foot-by a{display:inline-flex;align-items:center;transition:opacity .16s}
   .foot-by a:hover{opacity:.8}
-  .foot-by img{height:20px;width:auto;display:block}
+  .foot-by img{height:20px;width:auto;display:block;transform:translateY(-3px)}
   @media (max-width:960px){.roles{grid-template-columns:repeat(2,1fr)}.rules{grid-template-columns:repeat(2,1fr)}}
   @media (max-width:640px){
     .roles,.rules{grid-template-columns:1fr}

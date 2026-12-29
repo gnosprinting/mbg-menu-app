@@ -189,7 +189,7 @@
   .foot-by{display:inline-flex;align-items:center;gap:8px}
   .foot-by a{display:inline-flex;align-items:center;transition:opacity .16s}
   .foot-by a:hover{opacity:.8}
-  .foot-by img{height:21px;width:auto;display:block}
+  .foot-by img{height:21px;width:auto;display:block;transform:translateY(-3px)}
 
   @media (max-width:1024px){
     .hero-grid,.work-grid,.faq-grid{grid-template-columns:1fr}
