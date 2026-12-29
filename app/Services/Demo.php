@@ -41,6 +41,13 @@ class Demo
         'kategori.store' => ['table' => 'kategori', 'max' => 25, 'label' => 'kategori'],
         'alergen.store' => ['table' => 'alergen', 'max' => 25, 'label' => 'alergen'],
         'stok.mutasi' => ['table' => 'stok_mutasi', 'max' => 60, 'label' => 'mutasi stok'],
+        'haccp.gh.store' => ['table' => 'golden_hour_batch', 'max' => 25, 'label' => 'jadwal Golden Hour'],
+        'haccp.suhu.store' => ['table' => 'suhu_makanan_log', 'max' => 120, 'label' => 'log suhu makanan'],
+        'haccp.distribusi.store' => ['table' => 'suhu_distribusi_log', 'max' => 60, 'label' => 'log distribusi'],
+        'haccp.ruang.store' => ['table' => 'suhu_ruang_log', 'max' => 120, 'label' => 'log suhu ruang/freezer'],
+        'haccp.kalibrasi.store' => ['table' => 'kalibrasi_alat_log', 'max' => 60, 'label' => 'log kalibrasi alat'],
+        'haccp.sampel.store' => ['table' => 'bank_sampel_log', 'max' => 60, 'label' => 'log bank sampel'],
+        'haccp.organoleptik.store' => ['table' => 'organoleptik_log', 'max' => 60, 'label' => 'log organoleptik'],
     ];
 
     public static function enabled(): bool
@@ -50,7 +57,21 @@ class Demo
 
     public static function resetHours(): int
     {
-        return max(1, (int) config('demo.reset_hours', 24));
+        return max(1, (int) config('demo.reset_hours', 240));
+    }
+
+    /** Label interval reset yang manusiawi (mis. "10 hari (1 siklus)" untuk 240 jam). */
+    public static function resetIntervalLabel(): string
+    {
+        $jam = self::resetHours();
+        if ($jam === 240) {
+            return '10 hari (1 siklus)';
+        }
+        if ($jam % 24 === 0) {
+            return ($jam / 24).' hari';
+        }
+
+        return $jam.' jam';
     }
 
     /** @return array<int, string> */
@@ -111,7 +132,7 @@ class Demo
         return now()->greaterThanOrEqualTo(self::nextResetAt());
     }
 
-    /** Teks sisa waktu hingga reset demo berikutnya (contoh: "23 jam 45 menit"). */
+    /** Teks sisa waktu hingga reset demo berikutnya (contoh: "9 hari 23 jam" atau "12 jam 45 menit"). */
     public static function remainingHuman(): string
     {
         $next = self::nextResetAt();
@@ -119,10 +140,15 @@ class Demo
         if ($mins <= 0) {
             return 'sebentar lagi';
         }
-        $jam = intdiv($mins, 60);
+        $hari = intdiv($mins, 1440);
+        $sisaJam = intdiv($mins % 1440, 60);
         $sisaMenit = $mins % 60;
 
-        return $jam > 0 ? "{$jam} jam {$sisaMenit} menit" : "{$sisaMenit} menit";
+        if ($hari > 0) {
+            return $sisaJam > 0 ? "{$hari} hari {$sisaJam} jam" : "{$hari} hari";
+        }
+
+        return $sisaJam > 0 ? "{$sisaJam} jam {$sisaMenit} menit" : "{$sisaMenit} menit";
     }
 
     public static function markResetNow(?Carbon $at = null): void
@@ -154,10 +180,12 @@ class Demo
             Artisan::call('mbg:import-tkpi');
             Artisan::call('mbg:isi-harga');
 
-            // Hapus unggahan logo sementara dari sesi demo (jika ada) agar kembali bersih.
-            $logoDir = storage_path('app/public/logo');
-            if (is_dir($logoDir)) {
-                File::cleanDirectory($logoDir);
+            // Hapus unggahan logo & foto bukti suhu sementara dari sesi demo agar kembali bersih.
+            foreach (['logo', 'haccp-foto'] as $subDir) {
+                $dir = storage_path('app/public/'.$subDir);
+                if (is_dir($dir)) {
+                    File::cleanDirectory($dir);
+                }
             }
 
             self::markResetNow();
@@ -177,7 +205,7 @@ class Demo
             return null;
         }
         if ($routeName === 'pengaturan.logo') {
-            return 'Unggah logo dinonaktifkan pada mode demo. Data demo juga akan di-reset otomatis setiap '.self::resetHours().' jam.';
+            return 'Unggah logo dinonaktifkan pada mode demo. Data demo juga akan di-reset otomatis setiap '.self::resetIntervalLabel().'.';
         }
         if (! isset(self::LIMITS[$routeName])) {
             return null;

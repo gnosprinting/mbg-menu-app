@@ -20,6 +20,7 @@ class DatabaseSeeder extends Seeder
             MbgSeeder::class,
             CycleSeeder::class,
             UserSeeder::class,
+            SuhuHaccpSeeder::class,
         ]);
     }
 }

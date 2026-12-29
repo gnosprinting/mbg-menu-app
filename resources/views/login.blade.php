@@ -74,7 +74,7 @@
       @if(\App\Services\Demo::enabled())
       <div class="demo" style="background:#F7F4FF;border:1px solid #DDD2FF;border-radius:14px;padding:12px 14px;margin-top:16px">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:6px">
-          <b style="color:#4A25C9"><i class="fa-solid fa-bolt"></i> Mode Demo Aktif (Reset {{ \App\Services\Demo::resetHours() }} Jam)</b>
+          <b style="color:#4A25C9"><i class="fa-solid fa-bolt"></i> Mode Demo Aktif (Reset {{ \App\Services\Demo::resetIntervalLabel() }})</b>
           <a href="/demo" style="background:#5B3BE8;color:#fff;padding:5px 11px;border-radius:99px;font-size:11px;font-weight:700;text-decoration:none">Masuk Demo 1-Klik →</a>
         </div>
         <div>Sandi semua akun demo: <code>password</code> · Reset otomatis dalam <b>{{ \App\Services\Demo::remainingHuman() }}</b>.</div>

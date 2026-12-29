@@ -270,7 +270,7 @@
         <div class="trust-row">
           <span><i class="fa-solid fa-circle-check"></i> {{ number_format($totalBahan) }}+ Bahan TKPI &amp; DBMP</span>
           <span><i class="fa-solid fa-circle-check"></i> Mode BGN 2026 &amp; Mode Lama</span>
-          <span><i class="fa-solid fa-circle-check"></i> Demo Reset Otomatis {{ $resetHours }} Jam</span>
+          <span><i class="fa-solid fa-circle-check"></i> Demo Reset Otomatis {{ $resetLabel }}</span>
         </div>
       </div>
 
@@ -598,7 +598,7 @@
       <div class="cta-banner">
         <div>
           <h3>Uji Coba Langsung Sebelum Memutuskan</h3>
-          <p>Masuk ke versi demo dengan 5 peran SPPG tanpa registrasi. Seluruh inputan pengunjung dibatasi wajar dan otomatis kembali ke setelan awal setiap {{ $resetHours }} jam.</p>
+          <p>Masuk ke versi demo dengan 5 peran SPPG tanpa registrasi. Seluruh inputan pengunjung dibatasi wajar dan otomatis kembali ke setelan awal setiap {{ $resetLabel }} (setelah hari ke-10 siklus).</p>
           <div class="cta-contact">{{ $companyName }} · {{ $contactName }} · {{ $contactEmail }}</div>
         </div>
         <div class="cta-btns">
@@ -626,8 +626,8 @@
 
       <div class="faq-list">
         <details class="faq-item" open>
-          <summary>Bagaimana cara kerja versi Demo dan reset 24 jam?</summary>
-          <p>Anda bisa langsung memilih salah satu dari 5 peran (Admin SPPG, Ahli Gizi, Petugas Dapur, Pengawas HACCP, atau Akuntan) di halaman <a href="/demo" style="color:#5B3BE8;font-weight:700">Demo Interaktif</a>. Untuk menjaga lingkungan uji coba tetap bersih bagi pengunjung lain, jumlah inputan dibatasi wajar, akun bawaan dilindungi, dan seluruh data otomatis dikembalikan ke setelan awal setiap {{ $resetHours }} jam.</p>
+          <summary>Bagaimana cara kerja versi Demo dan reset 1 siklus (10 hari)?</summary>
+          <p>Anda bisa langsung memilih salah satu dari 5 peran (Admin SPPG, Ahli Gizi, Petugas Dapur, Pengawas HACCP, atau Akuntan) di halaman <a href="/demo" style="color:#5B3BE8;font-weight:700">Demo Interaktif</a>. Anda dapat mencoba simulasi 1 siklus menu penuh (5–10 hari); jumlah inputan dibatasi wajar, akun bawaan dilindungi, dan seluruh data otomatis dikembalikan ke setelan awal setiap {{ $resetLabel }}.</p>
         </details>
         <details class="faq-item">
           <summary>Apa beda Mode Regulasi BGN 2026 dan Mode Lama di Pengaturan?</summary>

@@ -30,6 +30,7 @@ class PublicController extends Controller
     {
         $demoAktif = Demo::enabled();
         $resetHours = Demo::resetHours();
+        $resetLabel = Demo::resetIntervalLabel();
         $remaining = $demoAktif ? Demo::remainingHuman() : null;
         $nextReset = $demoAktif ? Demo::nextResetAt()->translatedFormat('j F Y, H:i') : null;
         $wa = config('demo.wa_number', '6282211334545');
@@ -54,23 +55,24 @@ class PublicController extends Controller
         }
 
         return view('home', compact(
-            'demoAktif', 'resetHours', 'remaining', 'nextReset',
+            'demoAktif', 'resetHours', 'resetLabel', 'remaining', 'nextReset',
             'wa', 'contactName', 'contactEmail', 'companyName', 'companyUrl',
             'totalBahan', 'totalKategori', 'modeBaru'
         ));
     }
 
-    /** Halaman pemilih peran Demo Interaktif dengan informasi reset otomatis 24 jam. */
+    /** Halaman pemilih peran Demo Interaktif dengan informasi reset otomatis 1 siklus (10 hari). */
     public function demo()
     {
         $demoAktif = Demo::enabled();
         $resetHours = Demo::resetHours();
+        $resetLabel = Demo::resetIntervalLabel();
         $remaining = $demoAktif ? Demo::remainingHuman() : null;
         $nextReset = $demoAktif ? Demo::nextResetAt()->translatedFormat('j F Y, H:i') : null;
         $accounts = Demo::ACCOUNTS;
         $maxWrites = (int) config('demo.max_writes_per_hour', 60);
 
-        return view('demo', compact('demoAktif', 'resetHours', 'remaining', 'nextReset', 'accounts', 'maxWrites'));
+        return view('demo', compact('demoAktif', 'resetHours', 'resetLabel', 'remaining', 'nextReset', 'accounts', 'maxWrites'));
     }
 
     /** Masuk 1-klik ke salah satu akun demo (hanya aktif saat APP_DEMO=true). */
@@ -97,6 +99,6 @@ class PublicController extends Controller
         Auth::login($user);
         $r->session()->regenerate();
 
-        return redirect('/beranda')->with('ok', 'Masuk ke Mode Demo sebagai '.$akun['nama'].' ('.$akun['email'].'). Seluruh inputan akan di-reset otomatis setiap '.Demo::resetHours().' jam.');
+        return redirect('/beranda')->with('ok', 'Masuk ke Mode Demo sebagai '.$akun['nama'].' ('.$akun['email'].'). Seluruh inputan akan di-reset otomatis setiap '.Demo::resetIntervalLabel().'.');
     }
 }

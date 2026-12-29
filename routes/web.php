@@ -11,6 +11,8 @@
 
 use App\Http\Controllers\ActionController;
 use App\Http\Controllers\ExportController;
+use App\Http\Controllers\HaccpController;
+use App\Http\Controllers\HaccpExportController;
 use App\Http\Controllers\LoginController;
 use App\Http\Controllers\PageController;
 use App\Http\Controllers\PublicController;
@@ -38,7 +40,8 @@ Route::middleware('auth')->group(function () {
     Route::get('/alergi', [PageController::class, 'alergi'])->name('alergi');
     Route::get('/varian', [PageController::class, 'varian'])->name('varian');
     Route::get('/stok', [PageController::class, 'stok'])->name('stok');
-    Route::get('/haccp', [PageController::class, 'haccp'])->name('haccp');
+    Route::get('/haccp', [HaccpController::class, 'index'])->name('haccp');
+    Route::get('/haccp/label-ompreng', [HaccpController::class, 'labelOmpreng'])->name('haccp.label');
     Route::get('/sisa', [PageController::class, 'sisa'])->name('sisa');
     Route::get('/cari', [PageController::class, 'cari'])->name('cari');
 
@@ -77,6 +80,10 @@ Route::middleware('auth')->group(function () {
     Route::get('/export/spj-keuangan.pdf', [ExportController::class, 'spjKeuanganPdf'])->name('export.spj.pdf');
     Route::get('/export/spj-keuangan.xlsx', [ExportController::class, 'spjKeuanganXlsx'])->name('export.spj.xlsx');
     Route::get('/export/pelaksanaan-sppg.pdf', [ExportController::class, 'pelaksanaanSppgPdf'])->name('export.pelaksanaan.pdf');
+    // Ekspor Suhu & HACCP BGN 2026 (Pilot Project 6 Bagian, Suhu Ruang Periodik, & Rencana HACCP 12 Langkah)
+    Route::get('/export/suhu-harian.pdf', [HaccpExportController::class, 'suhuHarianPdf'])->name('export.suhu-harian.pdf');
+    Route::get('/export/suhu-ruang.pdf', [HaccpExportController::class, 'suhuRuangPdf'])->name('export.suhu-ruang.pdf');
+    Route::get('/export/rencana-haccp.pdf', [HaccpExportController::class, 'rencanaHaccpPdf'])->name('export.rencana-haccp.pdf');
 
     // Tulis menu, master, pengaturan, dan data gizi — admin & ahli gizi.
     Route::middleware('peran:admin,gizi')->group(function () {
@@ -107,11 +114,28 @@ Route::middleware('auth')->group(function () {
         Route::post('/pengaturan/logo', [ActionController::class, 'uploadLogo'])->name('pengaturan.logo');
     });
 
-    // tulis HACCP & sisa makanan — termasuk pengawas HACCP
+    // tulis HACCP, Golden Hour, Suhu 4 Tahap, Ruang/Freezer, Kalibrasi, Sampel, Organoleptik & sisa makanan
     Route::middleware('peran:admin,gizi,dapur,pengawas')->group(function () {
         Route::post('/haccp', [ActionController::class, 'storeHaccp'])->name('haccp.store');
         Route::post('/haccp/{log}/tutup', [ActionController::class, 'tutupDeviasi'])->name('haccp.tutup');
+        Route::post('/haccp/golden-hour', [HaccpController::class, 'storeGoldenHour'])->name('haccp.gh.store');
+        Route::post('/haccp/golden-hour/{id}/hapus', [HaccpController::class, 'deleteGoldenHour'])->name('haccp.gh.delete');
+        Route::post('/haccp/suhu-makanan', [HaccpController::class, 'storeSuhuMakanan'])->name('haccp.suhu.store');
+        Route::post('/haccp/suhu-makanan/{id}/hapus', [HaccpController::class, 'deleteSuhuMakanan'])->name('haccp.suhu.delete');
+        Route::post('/haccp/distribusi', [HaccpController::class, 'storeDistribusi'])->name('haccp.distribusi.store');
+        Route::post('/haccp/catatan-harian', [HaccpController::class, 'storeCatatanHarian'])->name('haccp.catatan.store');
+        Route::post('/haccp/suhu-ruang', [HaccpController::class, 'storeSuhuRuang'])->name('haccp.ruang.store');
+        Route::post('/haccp/suhu-ruang/{id}/hapus', [HaccpController::class, 'deleteSuhuRuang'])->name('haccp.ruang.delete');
+        Route::post('/haccp/kalibrasi', [HaccpController::class, 'storeKalibrasi'])->name('haccp.kalibrasi.store');
+        Route::post('/haccp/sampel', [HaccpController::class, 'storeSampel'])->name('haccp.sampel.store');
+        Route::post('/haccp/sampel/{id}/status', [HaccpController::class, 'updateStatusSampel'])->name('haccp.sampel.status');
+        Route::post('/haccp/organoleptik', [HaccpController::class, 'storeOrganoleptik'])->name('haccp.organoleptik.store');
         Route::post('/sisa', [ActionController::class, 'storeSisa'])->name('sisa.store');
+    });
+
+    // edit kelengkapan Rencana HACCP 12 Langkah — admin, ahli gizi & pengawas
+    Route::middleware('peran:admin,gizi,pengawas')->group(function () {
+        Route::post('/haccp/rencana-meta', [HaccpController::class, 'updateRencanaMeta'])->name('haccp.rencana.meta');
     });
 
     // tulis operasional stok, PO, dan harga acuan

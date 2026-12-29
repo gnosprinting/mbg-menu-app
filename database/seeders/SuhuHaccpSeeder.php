@@ -1,0 +1,175 @@
+<?php
+
+namespace Database\Seeders;
+
+use App\Services\GoldenHour;
+use App\Services\Siklus;
+use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+
+/**
+ * SuhuHaccpSeeder — data contoh realistis untuk modul Golden Hour, Pemantauan Suhu 4 Tahap,
+ * Log Freezer/Chiller 2x sehari, Kalibrasi Alat Ukur, Bank Sampel, Uji Organoleptik, & Meta HACCP.
+ * Bersifat idempoten (hanya mengisi bila tabel masih kosong).
+ */
+class SuhuHaccpSeeder extends Seeder
+{
+    public function run(): void
+    {
+        $today = now()->toDateString();
+
+        // 1. Contoh Jadwal Golden Hour + FIFO/LIFO (2 mobil, 5 KPM)
+        if (Schema::hasTable('golden_hour_batch') && DB::table('golden_hour_batch')->count() === 0) {
+            $lok = DB::table('lokasi')->orderBy('id')->get();
+            $sampleRutes = [
+                ['nama_mobil' => 'Mobil 1', 'urutan_antar' => 1, 'lokasi_id' => $lok[0]->id ?? null, 'nama_kpm' => $lok[0]->nama ?? 'SDN 1 KPM 1', 'jumlah_porsi' => 180, 'jam_konsumsi' => '08:00'],
+                ['nama_mobil' => 'Mobil 1', 'urutan_antar' => 2, 'lokasi_id' => $lok[1]->id ?? null, 'nama_kpm' => $lok[1]->nama ?? 'SDN 2 KPM 2', 'jumlah_porsi' => 160, 'jam_konsumsi' => '08:30'],
+                ['nama_mobil' => 'Mobil 2', 'urutan_antar' => 1, 'lokasi_id' => $lok[2]->id ?? null, 'nama_kpm' => $lok[2]->nama ?? 'SMPN 1 KPM 1', 'jumlah_porsi' => 210, 'jam_konsumsi' => '09:00'],
+                ['nama_mobil' => 'Mobil 2', 'urutan_antar' => 2, 'lokasi_id' => null, 'nama_kpm' => 'MTs Harapan KPM 2', 'jumlah_porsi' => 150, 'jam_konsumsi' => '09:30'],
+            ];
+            $calc = GoldenHour::hitung($sampleRutes, 30, 4);
+
+            $batchId = DB::table('golden_hour_batch')->insertGetId([
+                'tanggal' => $today,
+                'nama_batch' => 'Batch 1',
+                'hari_siklus' => 1,
+                'toleransi_menit' => 30,
+                'batas_jam_konsumsi' => 4,
+                'jam_konsumsi_terakhir' => $calc['jam_konsumsi_terakhir'],
+                'batas_konsumsi_akhir' => $calc['batas_konsumsi_akhir'],
+                'jam_matang_pertama' => $calc['jam_matang_pertama'],
+                'catatan' => 'Patokan KPM terakhir Mobil 2 (09:30 + 30 mnt = 10:00 − 4 jam → matang pertama 06:00).',
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+            foreach ($calc['rutes'] as $r) {
+                DB::table('golden_hour_rute')->insert([
+                    'batch_id' => $batchId,
+                    'nama_mobil' => $r['nama_mobil'],
+                    'urutan_antar' => $r['urutan_antar'],
+                    'urutan_muat' => $r['urutan_muat'],
+                    'lokasi_id' => $r['lokasi_id'],
+                    'nama_kpm' => $r['nama_kpm'],
+                    'jumlah_porsi' => $r['jumlah_porsi'],
+                    'jam_konsumsi' => $r['jam_konsumsi'],
+                    'batas_konsumsi' => $r['batas_konsumsi'],
+                    'batas_angkut_ompreng' => $r['batas_angkut_ompreng'],
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]);
+            }
+        }
+
+        // 2. Contoh Pemantauan Suhu 4 Tahap (Format Pilot Project BGN)
+        if (Schema::hasTable('suhu_makanan_log') && DB::table('suhu_makanan_log')->count() === 0) {
+            $rows = [
+                ['tahap' => 'masak', 'kat' => 'Karbohidrat', 'menu' => 'Nasi putih', 'mulai' => '05:10', 'selesai' => '05:45', 'ruang' => null, 'u1' => ['05:45', 92.4, 93.1, 92.3], 'u2' => ['05:50', 91.8, 92.0, 91.6], 'status' => 'aman', 'cat' => 'Matang merata (≥ 75 °C)'],
+                ['tahap' => 'masak', 'kat' => 'Protein Hewani', 'menu' => 'Ayam semur kecap', 'mulai' => '05:15', 'selesai' => '06:00', 'ruang' => null, 'u1' => ['06:00', 96.2, 95.8, 97.1], 'u2' => ['06:05', 94.5, 95.0, 94.8], 'status' => 'aman', 'cat' => 'Suhu inti daging aman (≥ 75 °C)'],
+                ['tahap' => 'masak', 'kat' => 'Protein Nabati', 'menu' => 'Tahu bacem', 'mulai' => '05:25', 'selesai' => '06:00', 'ruang' => null, 'u1' => ['06:00', 93.5, 94.1, 93.8], 'u2' => null, 'status' => 'aman', 'cat' => 'Matang sempurna'],
+                ['tahap' => 'masak', 'kat' => 'Serat / Sayur', 'menu' => 'Tumis buncis wortel', 'mulai' => '05:45', 'selesai' => '06:05', 'ruang' => null, 'u1' => ['06:05', 89.4, 90.2, 88.9], 'u2' => null, 'status' => 'aman', 'cat' => 'Segar dan matang'],
+                ['tahap' => 'pendinginan', 'kat' => 'Protein Hewani', 'menu' => 'Ayam semur kecap', 'mulai' => '06:05', 'selesai' => '06:35', 'ruang' => 18.5, 'u1' => ['06:15', 79.2, 78.8, 79.5], 'u2' => ['06:25', 71.4, 71.0, 71.8], 'u3' => ['06:35', 64.5, 64.2, 64.8], 'status' => 'aman', 'cat' => 'Optimal 64,5 °C — siap pemorsian (30 mnt, AC 18,5 °C)'],
+                ['tahap' => 'pemorsian', 'kat' => 'Protein Hewani', 'menu' => 'Ayam semur kecap', 'mulai' => '06:35', 'selesai' => '07:10', 'ruang' => 25.0, 'u1' => ['06:40', 63.8, 63.5, 64.1], 'u2' => ['06:55', 61.9, 62.2, 61.7], 'status' => 'aman', 'cat' => 'Pemorsian FIFO Mobil 1 & 2, segel label terpasang'],
+            ];
+
+            foreach ($rows as $r) {
+                $u1 = $r['u1'];
+                $u2 = $r['u2'] ?? null;
+                $u3 = $r['u3'] ?? null;
+                DB::table('suhu_makanan_log')->insert([
+                    'tanggal' => $today,
+                    'kloter' => 1,
+                    'tahap' => $r['tahap'],
+                    'kategori_menu' => $r['kat'],
+                    'nama_menu' => $r['menu'],
+                    'waktu_mulai' => $r['mulai'],
+                    'waktu_selesai' => $r['selesai'],
+                    'durasi_menit' => GoldenHour::diffMinutes($r['mulai'], $r['selesai']),
+                    'suhu_ruang' => $r['ruang'],
+                    'u1_waktu' => $u1[0], 'u1_t1' => $u1[1], 'u1_t2' => $u1[2], 'u1_t3' => $u1[3], 'u1_rata' => round(($u1[1] + $u1[2] + $u1[3]) / 3, 1),
+                    'u2_waktu' => $u2 ? $u2[0] : null, 'u2_t1' => $u2 ? $u2[1] : null, 'u2_t2' => $u2 ? $u2[2] : null, 'u2_t3' => $u2 ? $u2[3] : null, 'u2_rata' => $u2 ? round(($u2[1] + $u2[2] + $u2[3]) / 3, 1) : null,
+                    'u3_waktu' => $u3 ? $u3[0] : null, 'u3_t1' => $u3 ? $u3[1] : null, 'u3_t2' => $u3 ? $u3[2] : null, 'u3_t3' => $u3 ? $u3[3] : null, 'u3_rata' => $u3 ? round(($u3[1] + $u3[2] + $u3[3]) / 3, 1) : null,
+                    'status' => $r['status'],
+                    'catatan' => $r['cat'],
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]);
+            }
+        }
+
+        if (Schema::hasTable('suhu_distribusi_log') && DB::table('suhu_distribusi_log')->count() === 0) {
+            $lok = DB::table('lokasi')->orderBy('id')->get();
+            DB::table('suhu_distribusi_log')->insert([
+                ['tanggal' => $today, 'lokasi_id' => $lok[0]->id ?? null, 'nama_sekolah' => $lok[0]->nama ?? 'SDN 1', 'waktu_berangkat' => '07:20', 'waktu_tiba' => '07:40', 'durasi_menit' => 20, 'suhu_tiba' => 60.4, 'status' => 'aman', 'catatan' => 'Organoleptik guru baik, segel utuh', 'created_at' => now(), 'updated_at' => now()],
+                ['tanggal' => $today, 'lokasi_id' => $lok[1]->id ?? null, 'nama_sekolah' => $lok[1]->nama ?? 'SDN 2', 'waktu_berangkat' => '07:20', 'waktu_tiba' => '07:52', 'durasi_menit' => 32, 'suhu_tiba' => 58.6, 'status' => 'peringatan', 'catatan' => 'Tiba > 30 mnt, tetap dikonsumsi sebelum 09:00 (aman Golden Hour)', 'created_at' => now(), 'updated_at' => now()],
+            ]);
+        }
+
+        if (Schema::hasTable('haccp_catatan_harian') && DB::table('haccp_catatan_harian')->count() === 0) {
+            DB::table('haccp_catatan_harian')->insert([
+                'tanggal' => $today,
+                'kendala' => 'Distribusi ke KPM ke-2 Mobil 1 sempat tersendat lalu lintas 5 menit, namun seluruh porsi tetap dikonsumsi dalam batas Golden Hour 4 jam.',
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+        }
+
+        // 3. Contoh Log Suhu Ruang / Freezer 2x sehari (5 hari)
+        if (Schema::hasTable('suhu_ruang_log') && DB::table('suhu_ruang_log')->count() === 0) {
+            $freezerData = [
+                [4, '03:15', -20.1, '07:45', -18.8],
+                [3, '03:20', -19.4, '08:10', -18.6],
+                [2, '02:58', -21.2, '08:25', -17.6],
+                [1, '03:10', -20.4, '08:05', -19.1],
+                [0, '03:05', -19.8, '08:00', -18.9],
+            ];
+            foreach ($freezerData as [$subDays, $j1, $s1, $j2, $s2]) {
+                $tgl = now()->subDays($subDays)->toDateString();
+                DB::table('suhu_ruang_log')->insert([
+                    ['tanggal' => $tgl, 'periode' => 'Periode 1', 'jenis_ruang' => 'freezer', 'nama_unit' => 'Freezer 1 (Protein)', 'sesi' => 1, 'jam' => $j1, 'suhu' => $s1, 'libur' => false, 'status' => $s1 <= -18.0 ? 'aman' : 'peringatan', 'catatan' => null, 'created_at' => now(), 'updated_at' => now()],
+                    ['tanggal' => $tgl, 'periode' => 'Periode 1', 'jenis_ruang' => 'freezer', 'nama_unit' => 'Freezer 1 (Protein)', 'sesi' => 2, 'jam' => $j2, 'suhu' => $s2, 'libur' => false, 'status' => $s2 <= -18.0 ? 'aman' : 'peringatan', 'catatan' => $s2 > -18.0 ? 'Pintu sering dibuka saat persiapan, termostat dicek' : null, 'created_at' => now(), 'updated_at' => now()],
+                ]);
+            }
+            // Contoh 1 hari Chiller hari ini
+            DB::table('suhu_ruang_log')->insert([
+                ['tanggal' => $today, 'periode' => 'Periode 1', 'jenis_ruang' => 'chiller', 'nama_unit' => 'Chiller 1 (Sayur & Bahan)', 'sesi' => 1, 'jam' => '03:10', 'suhu' => 2.8, 'libur' => false, 'status' => 'aman', 'catatan' => 'Stabil 0–4 °C', 'created_at' => now(), 'updated_at' => now()],
+                ['tanggal' => $today, 'periode' => 'Periode 1', 'jenis_ruang' => 'chiller', 'nama_unit' => 'Chiller 1 (Sayur & Bahan)', 'sesi' => 2, 'jam' => '08:15', 'suhu' => 3.6, 'libur' => false, 'status' => 'aman', 'catatan' => 'Stabil 0–4 °C', 'created_at' => now(), 'updated_at' => now()],
+            ]);
+        }
+
+        // 4. Contoh Kalibrasi Alat Ukur (SOP #21)
+        if (Schema::hasTable('kalibrasi_alat_log') && DB::table('kalibrasi_alat_log')->count() === 0) {
+            DB::table('kalibrasi_alat_log')->insert([
+                ['tanggal' => $today, 'waktu' => '05:00', 'jenis_alat' => 'termometer', 'nama_merek' => 'Termometer Tusuk Digital #1 (ThermoPro)', 'kapasitas' => '-50 s/d 300 °C', 'nilai_acuan' => 0.00, 'nilai_ukur' => 0.10, 'selisih' => 0.10, 'batas_toleransi' => 0.50, 'hasil' => 'akurat', 'tindakan' => 'Lolos uji Ice Point (air es 0 °C), siap pakai', 'petugas' => 'Pengawas HACCP', 'created_at' => now(), 'updated_at' => now()],
+                ['tanggal' => $today, 'waktu' => '05:05', 'jenis_alat' => 'timbangan_digital', 'nama_merek' => 'Timbangan Porsi Digital #1', 'kapasitas' => '5 kg', 'nilai_acuan' => 500.00, 'nilai_ukur' => 500.50, 'selisih' => 0.50, 'batas_toleransi' => 1.00, 'hasil' => 'akurat', 'tindakan' => 'Dalam batas toleransi ±1 g', 'petugas' => 'Petugas Dapur', 'created_at' => now(), 'updated_at' => now()],
+            ]);
+        }
+
+        // 5. Contoh Bank Sampel & Uji Organoleptik (SOP #23)
+        if (Schema::hasTable('bank_sampel_log') && DB::table('bank_sampel_log')->count() === 0) {
+            DB::table('bank_sampel_log')->insert([
+                ['tanggal' => $today, 'pengantaran_ke' => 1, 'nama_makanan' => 'Nasi putih + Ayam semur + Tahu bacem + Tumis buncis', 'berat_gram' => 100, 'suhu_simpan' => 3.5, 'disimpan_sampai' => now()->addDays(3)->toDateString(), 'status' => 'tersimpan', 'petugas' => 'Ahli Gizi', 'catatan' => 'Plastik klip steril berlabel tanggal & jam', 'created_at' => now(), 'updated_at' => now()],
+            ]);
+        }
+
+        if (Schema::hasTable('organoleptik_log') && DB::table('organoleptik_log')->count() === 0) {
+            DB::table('organoleptik_log')->insert([
+                ['tanggal' => $today, 'tahap' => 'sebelum_antar', 'lokasi_nama' => 'Dapur SPPG', 'nama_makanan' => 'Ayam semur kecap', 'skor_warna' => 5, 'skor_aroma' => 5, 'skor_rasa' => 5, 'skor_tekstur' => 5, 'kesimpulan' => 'aman', 'petugas' => 'Ahli Gizi', 'keterangan' => 'Cokelat menarik, aroma gurih segar, tekstur empuk', 'created_at' => now(), 'updated_at' => now()],
+                ['tanggal' => $today, 'tahap' => 'sebelum_antar', 'lokasi_nama' => 'Dapur SPPG', 'nama_makanan' => 'Tumis buncis wortel', 'skor_warna' => 5, 'skor_aroma' => 5, 'skor_rasa' => 4, 'skor_tekstur' => 5, 'kesimpulan' => 'aman', 'petugas' => 'Ahli Gizi', 'keterangan' => 'Warna cerah, tidak lembek, rasa pas', 'created_at' => now(), 'updated_at' => now()],
+            ]);
+        }
+
+        // 6. Metadata awal Rencana HACCP 12 Langkah
+        if (Schema::hasTable('haccp_rencana_meta') && DB::table('haccp_rencana_meta')->count() === 0) {
+            $siklus = Siklus::aktif();
+            DB::table('haccp_rencana_meta')->insert([
+                'siklus_id' => $siklus->id,
+                'periode_dari' => now()->startOfWeek()->toDateString(),
+                'periode_sampai' => now()->startOfWeek()->addDays(max(4, $siklus->jumlah_hari - 1))->toDateString(),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+        }
+    }
+}

@@ -95,7 +95,7 @@
     <div class="hero-box">
       <div class="hero-top">
         <div>
-          <div class="pill"><i class="fa-solid fa-bolt"></i> {{ $demoAktif ? 'MODE DEMO AKTIF · RESET TIAP '.$resetHours.' JAM' : 'PINTU MASUK DEMO MENU MBG' }}</div>
+          <div class="pill"><i class="fa-solid fa-bolt"></i> {{ $demoAktif ? 'MODE DEMO AKTIF · RESET SETIAP '.strtoupper($resetLabel) : 'PINTU MASUK DEMO MENU MBG' }}</div>
           <h1>Coba Langsung Menu MBG dengan 5 Peran SPPG</h1>
           <p>Uji penyusunan siklus menu, perhitungan 30% AKG &amp; GGL (Perban BGN 5/2026), kebutuhan belanja BDD, stok/PO, deteksi alergi, HACCP, hingga ekspor 14+ laporan resmi BGN tanpa perlu mendaftar.</p>
         </div>
@@ -103,7 +103,7 @@
         <div class="timer-card">
           <small><i class="fa-solid fa-rotate"></i> Reset Otomatis Berikutnya</small>
           <b>{{ $remaining }}</b>
-          <span>Jadwal: {{ $nextReset }}<br>Kembali ke data awal setiap {{ $resetHours }} jam.</span>
+          <span>Jadwal: {{ $nextReset }}<br>Kembali ke data awal setelah hari ke-10 ({{ $resetLabel }}).</span>
         </div>
         @endif
       </div>
@@ -174,8 +174,8 @@
   <section class="rules">
     <div class="rule">
       <i class="fa-solid fa-clock-rotate-left"></i>
-      <b>Refresh Otomatis {{ $resetHours }} Jam</b>
-      <p>Seluruh inputan menu, bahan, stok, PO, HACCP, sisa makanan, dan pengaturan otomatis kembali ke setelan awal setiap {{ $resetHours }} jam.</p>
+      <b>Refresh Otomatis {{ $resetLabel }}</b>
+      <p>Seluruh inputan menu, bahan, stok, PO, HACCP, sisa makanan, dan pengaturan otomatis kembali ke setelan awal setiap {{ $resetLabel }} (reset setelah hari ke-10 siklus).</p>
     </div>
     <div class="rule">
       <i class="fa-solid fa-gauge-high"></i>

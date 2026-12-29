@@ -24,7 +24,7 @@ class DemoAndHomeTest extends TestCase
 
     public function test_guest_can_view_home_and_demo_pages(): void
     {
-        config(['demo.enabled' => true, 'demo.reset_hours' => 24]);
+        config(['demo.enabled' => true, 'demo.reset_hours' => 240]);
 
         $this->get('/')
             ->assertStatus(200)
@@ -38,6 +38,7 @@ class DemoAndHomeTest extends TestCase
             ->assertSee('Rp 13.900.000')
             ->assertSee('/img/teknobara-logo.svg')
             ->assertDontSee('CV. Teknobara')
+            ->assertSee('10 hari (1 siklus)')
             ->assertSee('/demo');
 
         $this->get('/home')
@@ -51,7 +52,7 @@ class DemoAndHomeTest extends TestCase
             ->assertSee('Petugas Dapur')
             ->assertSee('Pengawas HACCP')
             ->assertSee('Akuntan')
-            ->assertSee('24');
+            ->assertSee('10 hari (1 siklus)');
     }
 
     public function test_authenticated_user_sees_dashboard_and_demo_bar_when_enabled(): void
@@ -144,13 +145,19 @@ class DemoAndHomeTest extends TestCase
         $backup = is_file($stampPath) ? file_get_contents($stampPath) : null;
 
         try {
-            config(['demo.enabled' => true, 'demo.reset_hours' => 24]);
+            config(['demo.enabled' => true, 'demo.reset_hours' => 240]);
 
             Demo::markResetNow(now());
             $this->assertFalse(Demo::isResetDue());
+            $this->assertSame('10 hari (1 siklus)', Demo::resetIntervalLabel());
 
-            // Simulasikan reset terakhir 25 jam yang lalu.
-            file_put_contents($stampPath, now()->subHours(25)->toIso8601String());
+            // Belum jatuh tempo: mbg:demo-reset tidak mereset database.
+            $exitEarly = Artisan::call('mbg:demo-reset');
+            $this->assertSame(0, $exitEarly);
+            $this->assertStringContainsString('Belum jatuh tempo', Artisan::output());
+
+            // Simulasikan reset terakhir 10 hari + 1 jam yang lalu (lewat 240 jam / hari ke-10).
+            file_put_contents($stampPath, now()->subHours(241)->toIso8601String());
             $this->assertTrue(Demo::isResetDue());
 
             // Saat APP_DEMO=false, command mbg:demo-reset tidak mereset database.

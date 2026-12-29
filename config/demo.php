@@ -4,8 +4,8 @@ return [
     // Aktifkan mode demo lewat APP_DEMO=true di .env (default false agar aman di produksi SPPG non-demo).
     'enabled' => (bool) env('APP_DEMO', false),
 
-    // Interval reset otomatis ke data awal (jam).
-    'reset_hours' => max(1, (int) env('DEMO_RESET_HOURS', 24)),
+    // Interval reset otomatis ke data awal (jam): default 240 jam = 10 hari (1 siklus penuh 5–10 hari).
+    'reset_hours' => max(1, (int) env('DEMO_RESET_HOURS', 240)),
 
     // Batas aksi tulis per IP per jam pada mode demo agar database tidak di-spam.
     'max_writes_per_hour' => max(10, (int) env('DEMO_MAX_WRITES_PER_HOUR', 60)),

@@ -19,6 +19,12 @@ class DemoReset extends Command
             return self::SUCCESS;
         }
 
+        if (! $this->option('force') && ! Demo::isResetDue()) {
+            $this->info('Belum jatuh tempo reset demo (interval '.Demo::resetIntervalLabel().'). Reset berikutnya dalam '.Demo::remainingHuman().' ('.Demo::nextResetAt()->toDateTimeString().').');
+
+            return self::SUCCESS;
+        }
+
         $this->info('Mereset database demo Menu MBG ke setelan awal...');
         $ok = Demo::resetNow();
         if (! $ok) {

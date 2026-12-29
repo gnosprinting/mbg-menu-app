@@ -1,0 +1,673 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Services\GoldenHour;
+use App\Services\Regulasi;
+use App\Services\Siklus;
+use App\Services\SuhuHaccp;
+use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Storage;
+
+/**
+ * HaccpController — pusat kendali 6 tab keamanan pangan SPPG:
+ * 1. Checklist & SLHS (haccp_log)
+ * 2. Golden Hour & Loading FIFO/LIFO (+ cetak stiker label ompreng SOP #18)
+ * 3. Pemantauan Suhu Makanan 4 Tahap (Format Pilot Project BGN + Foto HP & OCR)
+ * 4. Log Suhu Ruang / Freezer / Chiller 2x sehari (+ Foto HP & OCR)
+ * 5. Kalibrasi Alat Ukur, Bank Sampel & Uji Organoleptik (SOP #21 & #23)
+ * 6. Rencana HACCP 12 Langkah Otomatis (Codex 2022 + Perban BGN 4/2026)
+ */
+class HaccpController extends Controller
+{
+    private function bumpCache(): void
+    {
+        Cache::forever('mbg.cache_version', ((int) Cache::get('mbg.cache_version', 1)) + 1);
+    }
+
+    /** Simpan foto bukti termometer/organoleptik ke disk publik (maks 2 MB). */
+    private function simpanFoto(Request $r, string $field, string $prefix = 'suhu'): ?string
+    {
+        if (! $r->hasFile($field)) {
+            return null;
+        }
+        $file = $r->file($field);
+        if (! $file || ! $file->isValid()) {
+            return null;
+        }
+        $ext = strtolower($file->getClientOriginalExtension() ?: 'jpg');
+        if (! in_array($ext, ['jpg', 'jpeg', 'png', 'webp'], true)) {
+            $ext = 'jpg';
+        }
+        $name = $prefix.'_'.now()->format('Ymd_His').'_'.bin2hex(random_bytes(3)).'.'.$ext;
+
+        return $file->storeAs('haccp-foto', $name, 'public');
+    }
+
+    /** Halaman utama /haccp dengan 6 tab ringan (query hanya dijalankan untuk tab aktif). */
+    public function index(Request $r)
+    {
+        $tabs = ['checklist', 'golden', 'suhu', 'ruang', 'kalibrasi', 'rencana'];
+        $tab = in_array($r->tab, $tabs, true) ? $r->tab : 'checklist';
+        $tanggal = $r->filled('tanggal') ? (string) $r->tanggal : now()->toDateString();
+        $rentang = in_array($r->rentang, ['hari', '14', '30', 'semua'], true) ? $r->rentang : 'hari';
+        $modeBaru = Regulasi::isBaru();
+        $slhs = $modeBaru ? Regulasi::statusSlhs() : null;
+
+        // Ringkasan KPI ringan lintas tab (selalu cepat)
+        $deviasiTerbuka = DB::table('haccp_log')->where('status', 'deviasi')->count();
+        $suhuMasakTerakhir = Schema::hasTable('suhu_makanan_log')
+            ? DB::table('suhu_makanan_log')->where('tahap', 'masak')->orderByDesc('tanggal')->orderByDesc('id')->value('u1_rata')
+            : null;
+        $suhuMasak = $suhuMasakTerakhir !== null
+            ? number_format((float) $suhuMasakTerakhir, 1, ',', '.').' °C'
+            : (DB::table('haccp_log')->where('titik_kontrol', 'Suhu masak inti')->orderByDesc('id')->value('nilai') ?? '—');
+
+        $data = [
+            'tab' => $tab,
+            'tanggal' => $tanggal,
+            'rentang' => $rentang,
+            'modeBaru' => $modeBaru,
+            'slhs' => $slhs,
+            'deviasi' => $deviasiTerbuka,
+            'suhuMasak' => $suhuMasak,
+            'siklus' => Siklus::aktif(),
+        ];
+
+        if ($tab === 'checklist') {
+            $q = DB::table('haccp_log');
+            if ($rentang === 'hari') {
+                $q->whereDate('tanggal', now()->toDateString());
+            } elseif ($rentang === '14') {
+                $q->whereDate('tanggal', '>=', now()->subDays(13)->toDateString());
+            } elseif ($rentang === '30') {
+                $q->whereDate('tanggal', '>=', now()->subDays(29)->toDateString());
+            }
+            $data['logs'] = $q->orderByDesc('tanggal')->orderByDesc('id')->get();
+        } elseif ($tab === 'golden') {
+            $batchId = $r->filled('batch') ? (int) $r->batch : null;
+            $data['batches'] = Schema::hasTable('golden_hour_batch')
+                ? DB::table('golden_hour_batch')->orderByDesc('tanggal')->orderByDesc('id')->limit(15)->get()
+                : collect();
+            $data['aktif'] = GoldenHour::batchDetail($batchId, $batchId ? null : $tanggal)
+                ?? GoldenHour::batchDetail();
+            $lokasi = DB::table('lokasi')->where('aktif', true)->orderBy('nama')->get();
+            $porsiPerLok = DB::table('penerima_kategori')
+                ->whereNull('berlaku_sampai')
+                ->selectRaw('lokasi_id, SUM(jumlah) as jml')
+                ->groupBy('lokasi_id')
+                ->pluck('jml', 'lokasi_id');
+            $data['lokasiList'] = $lokasi->map(function ($l) use ($porsiPerLok) {
+                $l->total_porsi = (int) ($porsiPerLok[$l->id] ?? 0);
+
+                return $l;
+            });
+        } elseif ($tab === 'suhu') {
+            $data['laporanHarian'] = SuhuHaccp::dataLaporanHarian($tanggal, false);
+            $data['lokasiList'] = DB::table('lokasi')->where('aktif', true)->orderBy('nama')->get();
+            $data['hariSiklus'] = max(1, min($data['siklus']->jumlah_hari, (int) ($r->hari ?: 1)));
+        } elseif ($tab === 'ruang') {
+            $jenis = array_key_exists((string) $r->jenis, SuhuHaccp::RUANG_RULES) ? (string) $r->jenis : 'freezer';
+            $dari = $r->filled('dari') ? (string) $r->dari : now()->subDays(13)->toDateString();
+            $sampai = $r->filled('sampai') ? (string) $r->sampai : now()->toDateString();
+            $data['jenisRuang'] = $jenis;
+            $data['dari'] = $dari;
+            $data['sampai'] = $sampai;
+            $data['ruangRules'] = SuhuHaccp::RUANG_RULES;
+            $data['laporanRuang'] = SuhuHaccp::dataLaporanRuang($jenis, $dari, $sampai, false);
+        } elseif ($tab === 'kalibrasi') {
+            $data['kalibrasi'] = Schema::hasTable('kalibrasi_alat_log')
+                ? DB::table('kalibrasi_alat_log')->orderByDesc('tanggal')->orderByDesc('id')->limit(30)->get()
+                : collect();
+            $data['sampel'] = Schema::hasTable('bank_sampel_log')
+                ? DB::table('bank_sampel_log')->orderByDesc('tanggal')->orderByDesc('id')->limit(30)->get()
+                : collect();
+            $data['organoleptik'] = Schema::hasTable('organoleptik_log')
+                ? DB::table('organoleptik_log')->orderByDesc('tanggal')->orderByDesc('id')->limit(30)->get()
+                : collect();
+        } elseif ($tab === 'rencana') {
+            $data['rencana'] = SuhuHaccp::dataRencanaHaccp(
+                $data['siklus']->id,
+                $r->filled('dari') ? (string) $r->dari : null,
+                $r->filled('sampai') ? (string) $r->sampai : null
+            );
+        }
+
+        return view('haccp', $data);
+    }
+
+    /** Simpan jadwal Golden Hour & rute FIFO/LIFO. */
+    public function storeGoldenHour(Request $r)
+    {
+        $data = $r->validate([
+            'tanggal' => 'required|date',
+            'nama_batch' => 'required|string|max:60',
+            'hari_siklus' => 'nullable|integer|min:1|max:30',
+            'toleransi_menit' => 'required|integer|min:0|max:120',
+            'batas_jam_konsumsi' => 'required|integer|min:1|max:8',
+            'catatan' => 'nullable|string|max:500',
+            'rutes' => 'required|array|min:1|max:40',
+            'rutes.*.nama_mobil' => 'required|string|max:40',
+            'rutes.*.urutan_antar' => 'nullable|integer|min:1|max:50',
+            'rutes.*.lokasi_id' => 'nullable|integer',
+            'rutes.*.nama_kpm' => 'required|string|max:120',
+            'rutes.*.jumlah_porsi' => 'nullable|integer|min:0|max:50000',
+            'rutes.*.jam_konsumsi' => ['required', 'regex:/^\d{1,2}:\d{2}$/'],
+        ]);
+
+        $calc = GoldenHour::hitung(
+            $data['rutes'],
+            (int) $data['toleransi_menit'],
+            (int) $data['batas_jam_konsumsi']
+        );
+        if (! $calc['valid']) {
+            return back()->with('galat', 'Minimal satu rute KPM dengan jam konsumsi valid (HH:MM) wajib diisi.');
+        }
+
+        $batchId = DB::transaction(function () use ($data, $calc) {
+            $id = DB::table('golden_hour_batch')->insertGetId([
+                'tanggal' => $data['tanggal'],
+                'nama_batch' => $data['nama_batch'],
+                'hari_siklus' => $data['hari_siklus'] ?? null,
+                'toleransi_menit' => $calc['toleransi_menit'],
+                'batas_jam_konsumsi' => $calc['batas_jam_konsumsi'],
+                'jam_konsumsi_terakhir' => $calc['jam_konsumsi_terakhir'],
+                'batas_konsumsi_akhir' => $calc['batas_konsumsi_akhir'],
+                'jam_matang_pertama' => $calc['jam_matang_pertama'],
+                'catatan' => $data['catatan'] ?? null,
+                'user_id' => auth()->id(),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+            foreach ($calc['rutes'] as $rt) {
+                DB::table('golden_hour_rute')->insert([
+                    'batch_id' => $id,
+                    'nama_mobil' => $rt['nama_mobil'],
+                    'urutan_antar' => $rt['urutan_antar'],
+                    'urutan_muat' => $rt['urutan_muat'],
+                    'lokasi_id' => $rt['lokasi_id'],
+                    'nama_kpm' => $rt['nama_kpm'],
+                    'jumlah_porsi' => $rt['jumlah_porsi'],
+                    'jam_konsumsi' => $rt['jam_konsumsi'],
+                    'batas_konsumsi' => $rt['batas_konsumsi'],
+                    'batas_angkut_ompreng' => $rt['batas_angkut_ompreng'],
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]);
+            }
+
+            return $id;
+        });
+
+        return redirect('/haccp?tab=golden&batch='.$batchId)
+            ->with('ok', 'Jadwal Golden Hour disimpan. Makanan pertama wajib matang pukul '.$calc['jam_matang_pertama'].' (batas konsumsi akhir '.$calc['batas_konsumsi_akhir'].').');
+    }
+
+    /** Hapus jadwal Golden Hour. */
+    public function deleteGoldenHour(int $id)
+    {
+        DB::table('golden_hour_batch')->where('id', $id)->delete();
+
+        return redirect('/haccp?tab=golden')->with('ok', 'Jadwal Golden Hour dihapus.');
+    }
+
+    /** Halaman cetak stiker / label segel ompreng (min 7x5 cm sesuai SOP #18). */
+    public function labelOmpreng(Request $r)
+    {
+        $batchId = $r->filled('batch') ? (int) $r->batch : null;
+        $detail = GoldenHour::batchDetail($batchId);
+        abort_if(! $detail, 404, 'Belum ada jadwal Golden Hour untuk dicetak labelnya.');
+
+        $siklus = Siklus::aktif();
+        $hari = (int) ($detail['batch']->hari_siklus ?: 1);
+        $menuNama = DB::table('menu_hari')->where('siklus_id', $siklus->id)->where('hari', $hari)->value('nama') ?: 'Menu MBG Hari '.$hari;
+        $sppgNama = Regulasi::setting('sppg_nama', 'SPPG');
+        $sppgId = Regulasi::setting('sppg_id', '');
+
+        return view('exports.label_ompreng', [
+            'batch' => $detail['batch'],
+            'calc' => $detail['calc'],
+            'menuNama' => $menuNama,
+            'sppgNama' => $sppgNama,
+            'sppgId' => $sppgId,
+        ]);
+    }
+
+    /** Simpan satu baris pemantauan suhu makanan (Masak / Pendinginan / Pemorsian) + 3 ulangan × 3 titik + foto. */
+    public function storeSuhuMakanan(Request $r)
+    {
+        $data = $r->validate([
+            'tanggal' => 'required|date',
+            'kloter' => 'nullable|integer|min:1|max:10',
+            'tahap' => 'required|in:masak,pendinginan,pemorsian',
+            'kategori_menu' => 'required|string|max:40',
+            'nama_menu' => 'required|string|max:140',
+            'waktu_mulai' => ['nullable', 'regex:/^\d{1,2}:\d{2}$/'],
+            'waktu_selesai' => ['nullable', 'regex:/^\d{1,2}:\d{2}$/'],
+            'suhu_ruang' => 'nullable|numeric|min:-40|max:80',
+            'u1_waktu' => ['nullable', 'regex:/^\d{1,2}:\d{2}$/'],
+            'u1_t1' => 'nullable|numeric|min:-40|max:200',
+            'u1_t2' => 'nullable|numeric|min:-40|max:200',
+            'u1_t3' => 'nullable|numeric|min:-40|max:200',
+            'u1_foto' => 'nullable|image|max:2048',
+            'u2_waktu' => ['nullable', 'regex:/^\d{1,2}:\d{2}$/'],
+            'u2_t1' => 'nullable|numeric|min:-40|max:200',
+            'u2_t2' => 'nullable|numeric|min:-40|max:200',
+            'u2_t3' => 'nullable|numeric|min:-40|max:200',
+            'u2_foto' => 'nullable|image|max:2048',
+            'u3_waktu' => ['nullable', 'regex:/^\d{1,2}:\d{2}$/'],
+            'u3_t1' => 'nullable|numeric|min:-40|max:200',
+            'u3_t2' => 'nullable|numeric|min:-40|max:200',
+            'u3_t3' => 'nullable|numeric|min:-40|max:200',
+            'u3_foto' => 'nullable|image|max:2048',
+            'catatan' => 'nullable|string|max:500',
+        ]);
+
+        $num = fn (string $k) => isset($data[$k]) && $data[$k] !== '' ? (float) $data[$k] : null;
+        $u1Rata = SuhuHaccp::rataTitik($num('u1_t1'), $num('u1_t2'), $num('u1_t3'));
+        $u2Rata = SuhuHaccp::rataTitik($num('u2_t1'), $num('u2_t2'), $num('u2_t3'));
+        $u3Rata = SuhuHaccp::rataTitik($num('u3_t1'), $num('u3_t2'), $num('u3_t3'));
+        $rataAkhir = $u3Rata ?? $u2Rata ?? $u1Rata;
+        $durasi = GoldenHour::diffMinutes($data['waktu_mulai'] ?? null, $data['waktu_selesai'] ?? null);
+        $eval = SuhuHaccp::evaluasiSuhuMakanan($data['tahap'], $data['kategori_menu'], $rataAkhir, $durasi, $num('suhu_ruang'));
+
+        $foto1 = $this->simpanFoto($r, 'u1_foto', 'mkn_u1');
+        $foto2 = $this->simpanFoto($r, 'u2_foto', 'mkn_u2');
+        $foto3 = $this->simpanFoto($r, 'u3_foto', 'mkn_u3');
+
+        DB::table('suhu_makanan_log')->insert([
+            'tanggal' => $data['tanggal'],
+            'kloter' => (int) ($data['kloter'] ?? 1),
+            'tahap' => $data['tahap'],
+            'kategori_menu' => $data['kategori_menu'],
+            'nama_menu' => $data['nama_menu'],
+            'waktu_mulai' => $data['waktu_mulai'] ?? null,
+            'waktu_selesai' => $data['waktu_selesai'] ?? null,
+            'durasi_menit' => $durasi,
+            'suhu_ruang' => $num('suhu_ruang'),
+            'u1_waktu' => $data['u1_waktu'] ?? null, 'u1_t1' => $num('u1_t1'), 'u1_t2' => $num('u1_t2'), 'u1_t3' => $num('u1_t3'), 'u1_rata' => $u1Rata, 'u1_foto' => $foto1,
+            'u2_waktu' => $data['u2_waktu'] ?? null, 'u2_t1' => $num('u2_t1'), 'u2_t2' => $num('u2_t2'), 'u2_t3' => $num('u2_t3'), 'u2_rata' => $u2Rata, 'u2_foto' => $foto2,
+            'u3_waktu' => $data['u3_waktu'] ?? null, 'u3_t1' => $num('u3_t1'), 'u3_t2' => $num('u3_t2'), 'u3_t3' => $num('u3_t3'), 'u3_rata' => $u3Rata, 'u3_foto' => $foto3,
+            'status' => $eval['status'],
+            'catatan' => ! empty($data['catatan']) ? $data['catatan'] : $eval['pesan'],
+            'user_id' => auth()->id(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        // Jika terdeteksi deviasi CCP, sinkronkan otomatis ke haccp_log agar muncul di notifikasi pengawas.
+        if ($eval['status'] === 'deviasi') {
+            DB::table('haccp_log')->insert([
+                'tanggal' => $data['tanggal'],
+                'titik_kontrol' => 'Suhu '.(SuhuHaccp::TAHAP_LABELS[$data['tahap']] ?? $data['tahap']).' · '.$data['nama_menu'],
+                'batas' => $data['tahap'] === 'masak' ? '≥ 75 °C' : ($data['tahap'] === 'pendinginan' ? '≤ 60 mnt · > 60 °C' : '≥ 60 °C'),
+                'nilai' => ($rataAkhir !== null ? number_format($rataAkhir, 1, ',', '.').' °C' : '—').($durasi !== null ? ' ('.$durasi.' mnt)' : ''),
+                'status' => 'deviasi',
+                'tindakan' => ! empty($data['catatan']) ? $data['catatan'] : $eval['pesan'],
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+            $this->bumpCache();
+        }
+
+        return redirect('/haccp?tab=suhu&tanggal='.$data['tanggal'])
+            ->with($eval['status'] === 'deviasi' ? 'galat' : 'ok', 'Suhu '.$data['nama_menu'].' dicatat ('.$eval['pesan'].').');
+    }
+
+    /** Hapus baris suhu makanan (termasuk berkas fotonya jika ada). */
+    public function deleteSuhuMakanan(Request $r, int $id)
+    {
+        $row = DB::table('suhu_makanan_log')->find($id);
+        if ($row) {
+            foreach (['u1_foto', 'u2_foto', 'u3_foto'] as $f) {
+                if (! empty($row->$f)) {
+                    Storage::disk('public')->delete($row->$f);
+                }
+            }
+            DB::table('suhu_makanan_log')->where('id', $id)->delete();
+        }
+
+        return redirect('/haccp?tab=suhu&tanggal='.($r->tanggal ?: now()->toDateString()))->with('ok', 'Catatan suhu makanan dihapus.');
+    }
+
+    /** Simpan catatan distribusi & suhu tiba di sekolah (Tabel I.d Pilot Project BGN). */
+    public function storeDistribusi(Request $r)
+    {
+        $data = $r->validate([
+            'tanggal' => 'required|date',
+            'lokasi_id' => 'nullable|integer',
+            'nama_sekolah' => 'required|string|max:140',
+            'waktu_berangkat' => ['nullable', 'regex:/^\d{1,2}:\d{2}$/'],
+            'waktu_tiba' => ['nullable', 'regex:/^\d{1,2}:\d{2}$/'],
+            'suhu_tiba' => 'nullable|numeric|min:0|max:120',
+            'foto' => 'nullable|image|max:2048',
+            'catatan' => 'nullable|string|max:500',
+        ]);
+
+        $durasi = GoldenHour::diffMinutes($data['waktu_berangkat'] ?? null, $data['waktu_tiba'] ?? null);
+        $suhu = isset($data['suhu_tiba']) && $data['suhu_tiba'] !== '' ? (float) $data['suhu_tiba'] : null;
+        $status = 'aman';
+        if ($durasi !== null && $durasi > 45) {
+            $status = 'deviasi';
+        } elseif (($durasi !== null && $durasi > 30) || ($suhu !== null && $suhu < 60.0)) {
+            $status = 'peringatan';
+        }
+
+        $foto = $this->simpanFoto($r, 'foto', 'dist');
+
+        DB::table('suhu_distribusi_log')->insert([
+            'tanggal' => $data['tanggal'],
+            'lokasi_id' => ! empty($data['lokasi_id']) ? (int) $data['lokasi_id'] : null,
+            'nama_sekolah' => $data['nama_sekolah'],
+            'waktu_berangkat' => $data['waktu_berangkat'] ?? null,
+            'waktu_tiba' => $data['waktu_tiba'] ?? null,
+            'durasi_menit' => $durasi,
+            'suhu_tiba' => $suhu,
+            'foto' => $foto,
+            'status' => $status,
+            'catatan' => $data['catatan'] ?? null,
+            'user_id' => auth()->id(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        return redirect('/haccp?tab=suhu&tanggal='.$data['tanggal'])->with('ok', 'Data keberangkatan & suhu tiba di '.$data['nama_sekolah'].' disimpan.');
+    }
+
+    /** Simpan Kendala & Catatan di Lapangan (Bagian II Pilot Project BGN). */
+    public function storeCatatanHarian(Request $r)
+    {
+        $data = $r->validate([
+            'tanggal' => 'required|date',
+            'kendala' => 'nullable|string|max:2000',
+        ]);
+
+        DB::table('haccp_catatan_harian')->updateOrInsert(
+            ['tanggal' => $data['tanggal']],
+            ['kendala' => $data['kendala'] ?? '', 'user_id' => auth()->id(), 'updated_at' => now(), 'created_at' => now()]
+        );
+
+        return redirect('/haccp?tab=suhu&tanggal='.$data['tanggal'])->with('ok', 'Kendala & catatan lapangan harian disimpan.');
+    }
+
+    /** Simpan Log Suhu Ruang / Freezer / Chiller 2x sehari (SOP #22 & #38). */
+    public function storeSuhuRuang(Request $r)
+    {
+        $data = $r->validate([
+            'tanggal' => 'required|date',
+            'periode' => 'nullable|string|max:40',
+            'jenis_ruang' => 'required|in:freezer,chiller,gudang_kering,ruang_pendingin',
+            'nama_unit' => 'required|string|max:80',
+            'sesi' => 'required|in:1,2',
+            'jam' => ['nullable', 'regex:/^\d{1,2}:\d{2}$/'],
+            'suhu' => 'nullable|numeric|min:-50|max:80',
+            'libur' => 'nullable|boolean',
+            'foto' => 'nullable|image|max:2048',
+            'catatan' => 'nullable|string|max:400',
+        ]);
+
+        $libur = (bool) ($data['libur'] ?? false);
+        $suhu = (! $libur && isset($data['suhu']) && $data['suhu'] !== '') ? (float) $data['suhu'] : null;
+        if (! $libur && $suhu === null) {
+            return back()->with('galat', 'Isi angka suhu (°C) atau centang hari LIBUR.');
+        }
+
+        $eval = SuhuHaccp::evaluasiSuhuRuang($data['jenis_ruang'], $suhu, $libur);
+        $foto = $libur ? null : $this->simpanFoto($r, 'foto', 'ruang');
+
+        DB::table('suhu_ruang_log')->insert([
+            'tanggal' => $data['tanggal'],
+            'periode' => ! empty($data['periode']) ? $data['periode'] : 'Periode 1',
+            'jenis_ruang' => $data['jenis_ruang'],
+            'nama_unit' => $data['nama_unit'],
+            'sesi' => (int) $data['sesi'],
+            'jam' => $libur ? null : (! empty($data['jam']) ? $data['jam'] : now()->format('H:i')),
+            'suhu' => $suhu,
+            'foto' => $foto,
+            'libur' => $libur,
+            'status' => $eval['status'],
+            'catatan' => ! empty($data['catatan']) ? $data['catatan'] : ($libur ? 'LIBUR' : $eval['pesan']),
+            'user_id' => auth()->id(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        if ($eval['status'] === 'deviasi') {
+            DB::table('haccp_log')->insert([
+                'tanggal' => $data['tanggal'],
+                'titik_kontrol' => 'Suhu '.$data['nama_unit'],
+                'batas' => SuhuHaccp::RUANG_RULES[$data['jenis_ruang']]['batas_label'] ?? 'Sesuai SOP',
+                'nilai' => number_format((float) $suhu, 1, ',', '.').' °C',
+                'status' => 'deviasi',
+                'tindakan' => ! empty($data['catatan']) ? $data['catatan'] : $eval['pesan'],
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+            $this->bumpCache();
+        }
+
+        return redirect('/haccp?tab=ruang&jenis='.$data['jenis_ruang'])
+            ->with($eval['status'] === 'deviasi' ? 'galat' : 'ok', 'Log suhu '.$data['nama_unit'].' disimpan ('.$eval['pesan'].').');
+    }
+
+    /** Hapus log suhu ruang. */
+    public function deleteSuhuRuang(Request $r, int $id)
+    {
+        $row = DB::table('suhu_ruang_log')->find($id);
+        if ($row) {
+            if (! empty($row->foto)) {
+                Storage::disk('public')->delete($row->foto);
+            }
+            DB::table('suhu_ruang_log')->where('id', $id)->delete();
+        }
+
+        return redirect('/haccp?tab=ruang&jenis='.($r->jenis ?: 'freezer'))->with('ok', 'Log suhu ruang dihapus.');
+    }
+
+    /** Simpan kalibrasi alat ukur (Termometer Ice Point 0 °C & Timbangan, SOP #21). */
+    public function storeKalibrasi(Request $r)
+    {
+        $data = $r->validate([
+            'tanggal' => 'required|date',
+            'waktu' => ['nullable', 'regex:/^\d{1,2}:\d{2}$/'],
+            'jenis_alat' => 'required|in:termometer,timbangan_digital,timbangan_duduk',
+            'nama_merek' => 'required|string|max:120',
+            'kapasitas' => 'nullable|string|max:40',
+            'nilai_acuan' => 'required|numeric|min:-50|max:50000',
+            'nilai_ukur' => 'required|numeric|min:-50|max:50000',
+            'batas_toleransi' => 'nullable|numeric|min:0.01|max:500',
+            'tindakan' => 'nullable|string|max:400',
+        ]);
+
+        $tol = isset($data['batas_toleransi']) && $data['batas_toleransi'] !== '' ? (float) $data['batas_toleransi'] : null;
+        $eval = SuhuHaccp::evaluasiKalibrasi($data['jenis_alat'], (float) $data['nilai_acuan'], (float) $data['nilai_ukur'], $tol);
+
+        DB::table('kalibrasi_alat_log')->insert([
+            'tanggal' => $data['tanggal'],
+            'waktu' => ! empty($data['waktu']) ? $data['waktu'] : now()->format('H:i'),
+            'jenis_alat' => $data['jenis_alat'],
+            'nama_merek' => $data['nama_merek'],
+            'kapasitas' => $data['kapasitas'] ?? null,
+            'nilai_acuan' => (float) $data['nilai_acuan'],
+            'nilai_ukur' => (float) $data['nilai_ukur'],
+            'selisih' => $eval['selisih'],
+            'batas_toleransi' => $eval['toleransi'],
+            'hasil' => $eval['hasil'],
+            'tindakan' => ! empty($data['tindakan']) ? $data['tindakan'] : ($eval['hasil'] === 'akurat' ? 'Lolos pemeriksaan alat ukur' : 'Tandai tidak akurat & dilarang dipakai sampai dikalibrasi ulang'),
+            'petugas' => auth()->user()?->name,
+            'user_id' => auth()->id(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        return redirect('/haccp?tab=kalibrasi')
+            ->with($eval['hasil'] === 'akurat' ? 'ok' : 'galat', 'Kalibrasi '.$data['nama_merek'].' dicatat: '.strtoupper(str_replace('_', ' ', $eval['hasil'])).' (selisih '.$eval['selisih'].').');
+    }
+
+    /** Simpan catatan Bank Sampel Makanan ≥ 100g, 2–8 °C selama 3 hari (SOP #23). */
+    public function storeSampel(Request $r)
+    {
+        $data = $r->validate([
+            'tanggal' => 'required|date',
+            'pengantaran_ke' => 'required|integer|min:1|max:5',
+            'nama_makanan' => 'required|string|max:140',
+            'berat_gram' => 'required|integer|min:50|max:2000',
+            'suhu_simpan' => 'required|numeric|min:-5|max:25',
+            'foto' => 'nullable|image|max:2048',
+            'catatan' => 'nullable|string|max:400',
+        ]);
+
+        $foto = $this->simpanFoto($r, 'foto', 'sampel');
+        $sampai = Carbon::parse($data['tanggal'])->addDays(3)->toDateString();
+
+        DB::table('bank_sampel_log')->insert([
+            'tanggal' => $data['tanggal'],
+            'pengantaran_ke' => (int) $data['pengantaran_ke'],
+            'nama_makanan' => $data['nama_makanan'],
+            'berat_gram' => (int) $data['berat_gram'],
+            'suhu_simpan' => (float) $data['suhu_simpan'],
+            'disimpan_sampai' => $sampai,
+            'status' => 'tersimpan',
+            'foto' => $foto,
+            'petugas' => auth()->user()?->name,
+            'catatan' => $data['catatan'] ?? null,
+            'user_id' => auth()->id(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        return redirect('/haccp?tab=kalibrasi')->with('ok', 'Bank sampel disimpan (disimpan 3 hari hingga '.$sampai.').');
+    }
+
+    /** Perbarui status bank sampel (tersimpan / dimusnahkan / diuji_lab). */
+    public function updateStatusSampel(Request $r, int $id)
+    {
+        $data = $r->validate(['status' => 'required|in:tersimpan,dimusnahkan,diuji_lab']);
+        DB::table('bank_sampel_log')->where('id', $id)->update(['status' => $data['status'], 'updated_at' => now()]);
+
+        return redirect('/haccp?tab=kalibrasi')->with('ok', 'Status bank sampel diperbarui.');
+    }
+
+    /** Simpan Uji Organoleptik (skor 1–5 Warna, Aroma, Rasa, Tekstur — SOP #23). */
+    public function storeOrganoleptik(Request $r)
+    {
+        $data = $r->validate([
+            'tanggal' => 'required|date',
+            'tahap' => 'required|in:sebelum_antar,saat_tiba,sebelum_konsumsi',
+            'lokasi_nama' => 'nullable|string|max:120',
+            'nama_makanan' => 'required|string|max:140',
+            'skor_warna' => 'required|integer|min:1|max:5',
+            'skor_aroma' => 'required|integer|min:1|max:5',
+            'skor_rasa' => 'required|integer|min:1|max:5',
+            'skor_tekstur' => 'required|integer|min:1|max:5',
+            'foto' => 'nullable|image|max:2048',
+            'keterangan' => 'nullable|string|max:400',
+        ]);
+
+        $minSkor = min((int) $data['skor_warna'], (int) $data['skor_aroma'], (int) $data['skor_rasa'], (int) $data['skor_tekstur']);
+        $kesimpulan = $minSkor <= 2 ? 'tidak_aman' : 'aman';
+        $foto = $this->simpanFoto($r, 'foto', 'org');
+
+        DB::table('organoleptik_log')->insert([
+            'tanggal' => $data['tanggal'],
+            'tahap' => $data['tahap'],
+            'lokasi_nama' => ! empty($data['lokasi_nama']) ? $data['lokasi_nama'] : 'Dapur SPPG',
+            'nama_makanan' => $data['nama_makanan'],
+            'skor_warna' => (int) $data['skor_warna'],
+            'skor_aroma' => (int) $data['skor_aroma'],
+            'skor_rasa' => (int) $data['skor_rasa'],
+            'skor_tekstur' => (int) $data['skor_tekstur'],
+            'kesimpulan' => $kesimpulan,
+            'foto' => $foto,
+            'petugas' => auth()->user()?->name,
+            'keterangan' => $data['keterangan'] ?? null,
+            'user_id' => auth()->id(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        return redirect('/haccp?tab=kalibrasi')
+            ->with($kesimpulan === 'aman' ? 'ok' : 'galat', 'Uji organoleptik '.$data['nama_makanan'].' disimpan: '.($kesimpulan === 'aman' ? 'AMAN DIKONSUMSI' : 'TIDAK AMAN — JANGAN DISTRIBUSIKAN (SOP #27)').'.');
+    }
+
+    /** Simpan kelengkapan Rencana HACCP 12 Langkah (Tim, Konfirmasi Diagram, Validasi, Revisi). */
+    public function updateRencanaMeta(Request $r)
+    {
+        $data = $r->validate([
+            'periode_dari' => 'required|date',
+            'periode_sampai' => 'required|date',
+            'tim_nama' => 'nullable|array',
+            'tim_jabatan' => 'nullable|array',
+            'tim_tugas' => 'nullable|array',
+            'tim_pelatihan' => 'nullable|array',
+            'diagram_dikonfirmasi_tgl' => 'nullable|date',
+            'diagram_dikonfirmasi_oleh' => 'nullable|string|max:100',
+            'diagram_temuan' => 'nullable|string|max:500',
+            'validasi_tgl' => 'nullable|date',
+            'validasi_oleh' => 'nullable|string|max:100',
+            'validasi_catatan' => 'nullable|string|max:500',
+            'revisi_baru' => 'nullable|string|max:300',
+        ]);
+
+        $siklus = Siklus::aktif();
+        $existing = DB::table('haccp_rencana_meta')->where('siklus_id', $siklus->id)->first();
+
+        $tim = [];
+        $names = $data['tim_nama'] ?? [];
+        foreach ($names as $i => $nm) {
+            if (trim((string) $nm) === '') {
+                continue;
+            }
+            $tim[] = [
+                'nama' => trim((string) $nm),
+                'jabatan' => trim((string) ($data['tim_jabatan'][$i] ?? 'Anggota Tim HACCP')),
+                'tugas' => trim((string) ($data['tim_tugas'][$i] ?? '')),
+                'pelatihan' => trim((string) ($data['tim_pelatihan'][$i] ?? '')),
+            ];
+        }
+
+        $riwayat = [];
+        if ($existing && ! empty($existing->riwayat_revisi_json)) {
+            $dec = json_decode((string) $existing->riwayat_revisi_json, true);
+            if (is_array($dec)) {
+                $riwayat = $dec;
+            }
+        }
+        if (! empty($data['revisi_baru'])) {
+            $riwayat[] = [
+                'tanggal' => now()->toDateString(),
+                'oleh' => auth()->user()?->name ?? 'Admin',
+                'catatan' => trim((string) $data['revisi_baru']),
+            ];
+        }
+
+        $payload = [
+            'siklus_id' => $siklus->id,
+            'periode_dari' => $data['periode_dari'],
+            'periode_sampai' => $data['periode_sampai'],
+            'tim_json' => ! empty($tim) ? json_encode($tim, JSON_UNESCAPED_UNICODE) : ($existing->tim_json ?? null),
+            'diagram_dikonfirmasi_tgl' => $data['diagram_dikonfirmasi_tgl'] ?? null,
+            'diagram_dikonfirmasi_oleh' => $data['diagram_dikonfirmasi_oleh'] ?? null,
+            'diagram_temuan' => $data['diagram_temuan'] ?? null,
+            'validasi_tgl' => $data['validasi_tgl'] ?? null,
+            'validasi_oleh' => $data['validasi_oleh'] ?? null,
+            'validasi_catatan' => $data['validasi_catatan'] ?? null,
+            'riwayat_revisi_json' => ! empty($riwayat) ? json_encode($riwayat, JSON_UNESCAPED_UNICODE) : null,
+            'updated_at' => now(),
+        ];
+
+        if ($existing) {
+            DB::table('haccp_rencana_meta')->where('id', $existing->id)->update($payload);
+        } else {
+            $payload['created_at'] = now();
+            DB::table('haccp_rencana_meta')->insert($payload);
+        }
+
+        return redirect('/haccp?tab=rencana')->with('ok', 'Data kelengkapan Rencana HACCP 12 Langkah diperbarui.');
+    }
+}

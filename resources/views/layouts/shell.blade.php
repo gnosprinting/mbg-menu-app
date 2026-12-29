@@ -188,7 +188,7 @@ if ($poMenungguCount > 0) {
         <div class="demo-bar" role="region" aria-label="Status Mode Demo">
           <div class="demo-meta">
             <span class="demo-pill"><i class="fa-solid fa-bolt"></i> MODE DEMO</span>
-            <span>Inputan dibatasi &amp; otomatis kembali ke setelan awal tiap <b>{{ \App\Services\Demo::resetHours() }} jam</b> (berikutnya dalam <b>{{ \App\Services\Demo::remainingHuman() }}</b>).</span>
+            <span>Inputan dibatasi &amp; otomatis kembali ke setelan awal setiap <b>{{ \App\Services\Demo::resetIntervalLabel() }}</b> (berikutnya dalam <b>{{ \App\Services\Demo::remainingHuman() }}</b>).</span>
           </div>
           <div class="demo-switch">
             @foreach(['admin' => 'Admin', 'gizi' => 'Gizi', 'dapur' => 'Dapur', 'pengawas' => 'Pengawas', 'akuntan' => 'Akuntan'] as $k => $lbl)
