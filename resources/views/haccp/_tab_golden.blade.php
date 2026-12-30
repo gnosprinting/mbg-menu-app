@@ -35,7 +35,7 @@
         <div class="sub">Rumus Golden Hour: KPM terakhir ({{ $calc['jam_konsumsi_terakhir'] }}) + {{ $calc['toleransi_menit'] }} mnt = {{ $calc['batas_konsumsi_akhir'] }} − {{ $calc['batas_jam_konsumsi'] }} jam → Matang Pertama <b>{{ $calc['jam_matang_pertama'] }}</b></div>
       </div>
       <div class="right" style="display:flex;gap:8px;flex-wrap:wrap">
-        <a class="btn sm" href="/haccp/label-ompreng?batch={{ $batchAktif->id }}" target="_blank"><i class="fa-solid fa-tag"></i> Cetak Label Ompreng (SOP #18)</a>
+        <a class="btn sm" href="/haccp/label-ompreng?batch={{ $batchAktif->id }}" target="_blank" rel="noopener noreferrer"><i class="fa-solid fa-tag"></i> Cetak Label Ompreng (SOP #18)</a>
         @if($boleh('haccp.tulis'))
           <form method="post" action="/haccp/golden-hour/{{ $batchAktif->id }}/hapus" style="margin:0" onsubmit="return confirm('Hapus jadwal Golden Hour ini?')">
             @csrf
@@ -218,20 +218,30 @@
       preview.textContent = 'Matang Pertama: —';
     }
   }
+  function esc(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
   function addRow(def) {
     def = def || {};
     var i = idx++;
     var tr = document.createElement('tr');
     var opts = '<option value="">— Manual —</option>' + lokasiOpts.map(function (l) {
-      return '<option value="' + l.id + '" data-nama="' + l.nama.replace(/"/g, '&quot;') + '" data-porsi="' + l.porsi + '">' + l.nama + ' (' + l.porsi + ')</option>';
+      var lid = parseInt(l.id, 10) || 0;
+      var lp = parseInt(l.porsi, 10) || 0;
+      return '<option value="' + lid + '" data-nama="' + esc(l.nama) + '" data-porsi="' + lp + '">' + esc(l.nama) + ' (' + lp + ')</option>';
     }).join('');
     tr.innerHTML =
-      '<td><input name="rutes[' + i + '][nama_mobil]" value="' + (def.mobil || 'Mobil 1') + '" required style="width:92px"></td>' +
-      '<td><input type="number" name="rutes[' + i + '][urutan_antar]" value="' + (def.urutan || 1) + '" min="1" style="width:58px"></td>' +
+      '<td><input name="rutes[' + i + '][nama_mobil]" value="' + esc(def.mobil || 'Mobil 1') + '" required style="width:92px"></td>' +
+      '<td><input type="number" name="rutes[' + i + '][urutan_antar]" value="' + (parseInt(def.urutan, 10) || 1) + '" min="1" style="width:58px"></td>' +
       '<td><select name="rutes[' + i + '][lokasi_id]" class="gh-lok-sel" style="min-width:130px">' + opts + '</select></td>' +
-      '<td><input name="rutes[' + i + '][nama_kpm]" class="gh-nama-inp" value="' + (def.nama || '') + '" placeholder="Nama sekolah / KPM" required></td>' +
-      '<td><input type="number" name="rutes[' + i + '][jumlah_porsi]" class="gh-porsi-inp" value="' + (def.porsi || 100) + '" min="0" style="width:76px"></td>' +
-      '<td><input type="time" name="rutes[' + i + '][jam_konsumsi]" class="gh-jam-inp" value="' + (def.jam || '08:30') + '" required></td>' +
+      '<td><input name="rutes[' + i + '][nama_kpm]" class="gh-nama-inp" value="' + esc(def.nama || '') + '" placeholder="Nama sekolah / KPM" required></td>' +
+      '<td><input type="number" name="rutes[' + i + '][jumlah_porsi]" class="gh-porsi-inp" value="' + (parseInt(def.porsi, 10) || 100) + '" min="0" style="width:76px"></td>' +
+      '<td><input type="time" name="rutes[' + i + '][jam_konsumsi]" class="gh-jam-inp" value="' + esc(def.jam || '08:30') + '" required></td>' +
       '<td class="strong gh-lbl-out">—</td>' +
       '<td><button type="button" class="icon-btn gh-del" title="Hapus" style="width:28px;height:28px"><i class="fa-solid fa-xmark"></i></button></td>';
     tbody.appendChild(tr);

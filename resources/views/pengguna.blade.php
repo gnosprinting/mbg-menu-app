@@ -22,7 +22,7 @@
         <tr>
           <td class="strong">{{ $u->name }}</td>
           <td>{{ $u->email }}</td>
-          <td><span class="chip {{ $u->peran==='admin'?'violet':($u->peran==='gizi'?'green':($u->peran==='dapur'?'sky':'red')) }}">{{ $label[$u->peran] ?? $u->peran }}</span></td>
+          <td><span class="chip {{ $u->peran==='admin'?'violet':($u->peran==='gizi'?'green':($u->peran==='dapur'?'orange':($u->peran==='akuntan'?'sky':'red'))) }}">{{ $label[$u->peran] ?? $u->peran }}</span></td>
           <td>{{ $u->lokasi ?? 'Semua lokasi' }}</td>
           <td><span class="chip {{ $u->aktif ? 'green' : 'orange' }}">{{ $u->aktif ? 'aktif' : 'nonaktif' }}</span></td>
           <td><div class="act-row">
@@ -52,7 +52,7 @@
       <label class="field">Lokasi
         <select name="lokasi_id">
           <option value="">Semua lokasi</option>
-          @foreach(DB::table('lokasi')->orderBy('nama')->get() as $l)<option value="{{ $l->id }}">{{ $l->nama }}</option>@endforeach
+          @foreach(($lokasiList ?? collect()) as $l)<option value="{{ $l->id }}">{{ $l->nama }}</option>@endforeach
         </select>
       </label>
       <label class="field">Kata sandi<input type="password" name="password" minlength="6" required></label>

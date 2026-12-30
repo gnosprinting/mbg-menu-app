@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Demo Interaktif · Menu MBG SPPG</title>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <link rel="stylesheet" href="/vendor/fontawesome/css/all.min.css">
 <style>
   :root{
@@ -103,7 +104,7 @@
         <div class="timer-card">
           <small><i class="fa-solid fa-rotate"></i> Reset Otomatis Berikutnya</small>
           <b>{{ $remaining }}</b>
-          <span>Jadwal: {{ $nextReset }}<br>Kembali ke data awal setelah hari ke-10 ({{ $resetLabel }}).</span>
+          <span>Jadwal: {{ $nextReset }}<br>Kembali ke data awal setiap {{ $resetLabel }}.</span>
         </div>
         @endif
       </div>
@@ -129,10 +130,12 @@
 
   <div class="section-head">
     <div>
-      <h2>Pilih Peran untuk Masuk Demo 1-Klik</h2>
-      <p>Anda juga bisa berpindah peran kapan saja melalui bilah Mode Demo di bagian atas aplikasi.</p>
+      <h2>{{ $demoAktif ? 'Pilih Peran untuk Masuk Demo 1-Klik' : 'Lima Peran Operasional SPPG' }}</h2>
+      <p>{{ $demoAktif ? 'Anda juga bisa berpindah peran kapan saja melalui bilah Mode Demo di bagian atas aplikasi.' : 'Setiap pengguna hanya melihat dan mengubah modul sesuai kewenangan perannya.' }}</p>
     </div>
-    <span style="font-size:12.5px;color:var(--muted)">Kata sandi manual semua akun demo: <code style="background:#EDE9FE;color:#4C1D95;padding:2px 7px;border-radius:6px;font-weight:700">password</code></span>
+    @if($demoAktif)
+      <span style="font-size:12.5px;color:var(--muted)">Kata sandi manual semua akun demo: <code style="background:#EDE9FE;color:#4C1D95;padding:2px 7px;border-radius:6px;font-weight:700">password</code></span>
+    @endif
   </div>
 
   <section class="roles">
@@ -145,11 +148,11 @@
         </div>
         <h3>{{ $akun['nama'] }}</h3>
         <p>{{ $akun['desc'] }}</p>
-        <div class="role-cred">
-          <span>Email: <code>{{ $akun['email'] }}</code></span>
-          <span>Sandi: <code>password</code></span>
-        </div>
         @if($demoAktif)
+          <div class="role-cred">
+            <span>Email: <code>{{ $akun['email'] }}</code></span>
+            <span>Sandi: <code>password</code></span>
+          </div>
           <form method="post" action="/demo/masuk" style="margin:0">
             @csrf
             <input type="hidden" name="peran" value="{{ $kode }}">
@@ -158,7 +161,7 @@
             </button>
           </form>
         @else
-          <a class="btn btn-ghost role-btn" href="/login">Masuk Manual →</a>
+          <a class="btn btn-ghost role-btn" href="/login">Masuk dengan Akun SPPG →</a>
         @endif
       </article>
     @endforeach
@@ -175,7 +178,7 @@
     <div class="rule">
       <i class="fa-solid fa-clock-rotate-left"></i>
       <b>Refresh Otomatis {{ $resetLabel }}</b>
-      <p>Seluruh inputan menu, bahan, stok, PO, HACCP, sisa makanan, dan pengaturan otomatis kembali ke setelan awal setiap {{ $resetLabel }} (reset setelah hari ke-10 siklus).</p>
+      <p>Seluruh inputan menu, bahan, stok, PO, HACCP, dan sisa makanan otomatis kembali ke setelan awal setiap {{ $resetLabel }}.</p>
     </div>
     <div class="rule">
       <i class="fa-solid fa-gauge-high"></i>

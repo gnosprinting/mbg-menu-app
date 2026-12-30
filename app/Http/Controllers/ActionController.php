@@ -116,7 +116,7 @@ class ActionController extends Controller
         $data = $r->validate([
             'menu_hari_id' => 'required|integer|exists:menu_hari,id',
             'bahan_id' => 'required|integer|exists:bahan,id',
-            'gram' => 'nullable|numeric|min:0.1',
+            'gram' => 'nullable|numeric|min:0.1|max:5000',
             'peran' => 'required|in:pokok,hewani,nabati,sayur,buah,minyak,bumbu',
         ]);
 
@@ -142,33 +142,36 @@ class ActionController extends Controller
         return back()->with('ok', 'Bahan ditambahkan ke menu.');
     }
 
-    /** Catat mutasi stok masuk/keluar/opname dan perbarui stok. */
+    /** Catat mutasi stok masuk/keluar/opname dan perbarui stok secara atomik. */
     public function storeMutasi(Request $r)
     {
         $data = $r->validate([
             'stok_item_id' => 'required|integer|exists:stok_item,id',
             'jenis' => 'required|in:masuk,keluar,opname',
-            'qty' => 'required|numeric',
+            'qty' => 'required|numeric|min:0.01|max:100000',
             'keterangan' => 'nullable|string|max:120',
         ]);
 
-        $item = DB::table('stok_item')->find($data['stok_item_id']);
-        $qty = (float) $data['qty'];
-        $delta = match ($data['jenis']) {
-            'masuk' => $qty,
-            'keluar' => -abs($qty),
-            'opname' => $qty - (float) $item->stok,
-        };
+        DB::transaction(function () use ($data) {
+            $item = DB::table('stok_item')->lockForUpdate()->find($data['stok_item_id']);
+            abort_if(! $item, 404);
+            $qty = (float) $data['qty'];
+            $delta = match ($data['jenis']) {
+                'masuk' => $qty,
+                'keluar' => -abs($qty),
+                'opname' => $qty - (float) $item->stok,
+            };
 
-        DB::table('stok_mutasi')->insert([
-            'stok_item_id' => $item->id, 'tanggal' => now()->toDateString(), 'jenis' => $data['jenis'],
-            'qty' => $data['jenis'] === 'opname' ? $delta : $qty,
-            'keterangan' => $data['keterangan'] ?? null,
-            'created_at' => now(), 'updated_at' => now(),
-        ]);
+            DB::table('stok_mutasi')->insert([
+                'stok_item_id' => $item->id, 'tanggal' => now()->toDateString(), 'jenis' => $data['jenis'],
+                'qty' => $data['jenis'] === 'opname' ? $delta : $qty,
+                'keterangan' => $data['keterangan'] ?? null,
+                'created_at' => now(), 'updated_at' => now(),
+            ]);
 
-        DB::table('stok_item')->where('id', $item->id)
-            ->update(['stok' => max(0, (float) $item->stok + $delta), 'updated_at' => now()]);
+            DB::table('stok_item')->where('id', $item->id)
+                ->update(['stok' => max(0, (float) $item->stok + $delta), 'updated_at' => now()]);
+        });
 
         return back()->with('ok', 'Mutasi stok dicatat.');
     }
@@ -399,6 +402,8 @@ class ActionController extends Controller
     public function tutupDeviasi(Request $r, int $id)
     {
         $data = $r->validate(['tindakan' => 'required|string|max:255']);
+        $row = DB::table('haccp_log')->find($id);
+        abort_if(! $row, 404);
 
         DB::table('haccp_log')->where('id', $id)->update([
             'tindakan' => $data['tindakan'], 'status' => 'aman', 'updated_at' => now(),
@@ -439,11 +444,11 @@ class ActionController extends Controller
 
         $data = $r->validate([
             'catatan' => 'nullable|string|max:160',
-            'items' => 'required|array|min:1',
+            'items' => 'required|array|min:1|max:50',
             'items.*.nama' => 'required|string|max:120',
-            'items.*.qty' => 'required|numeric|min:0.01',
+            'items.*.qty' => 'required|numeric|min:0.01|max:100000',
             'items.*.satuan' => 'nullable|string|max:10',
-            'items.*.harga' => 'required|numeric|min:0',
+            'items.*.harga' => 'required|numeric|min:0|max:100000000',
             'items.*.stok_item_id' => 'nullable|integer|exists:stok_item,id',
         ]);
 
@@ -462,17 +467,25 @@ class ActionController extends Controller
             ];
         }
 
-        // Nomor PO memakai tanggal + urutan; cukup untuk skala satu SPPG.
-        $nomor = 'PO-'.now()->format('ymd').'-'.str_pad((string) (DB::table('po')->count() + 1), 3, '0', STR_PAD_LEFT);
-        $id = DB::table('po')->insertGetId([
-            'nomor' => $nomor, 'tanggal' => now()->toDateString(), 'status' => 'menunggu',
-            'total' => $total, 'catatan' => $data['catatan'] ?? 'PO manual',
-            'user_id' => auth()->id(), 'created_at' => now(), 'updated_at' => now(),
-        ]);
+        // Nomor PO atomik memakai urutan ID maksimal + suffix bila pernah ada penghapusan.
+        $nomor = DB::transaction(function () use ($total, $data, $items) {
+            $nextSeq = (int) DB::table('po')->max('id') + 1;
+            $nomor = 'PO-'.now()->format('ymd').'-'.str_pad((string) $nextSeq, 3, '0', STR_PAD_LEFT);
+            if (DB::table('po')->where('nomor', $nomor)->exists()) {
+                $nomor .= '-'.substr(bin2hex(random_bytes(2)), 0, 3);
+            }
+            $id = DB::table('po')->insertGetId([
+                'nomor' => $nomor, 'tanggal' => now()->toDateString(), 'status' => 'menunggu',
+                'total' => $total, 'catatan' => $data['catatan'] ?? 'PO manual',
+                'user_id' => auth()->id(), 'created_at' => now(), 'updated_at' => now(),
+            ]);
 
-        foreach ($items as $it) {
-            DB::table('po_item')->insert(['po_id' => $id] + $it);
-        }
+            foreach ($items as $it) {
+                DB::table('po_item')->insert(['po_id' => $id] + $it);
+            }
+
+            return $nomor;
+        });
 
         return back()->with('ok', 'PO manual '.$nomor.' dibuat: '.count($items).' item, total Rp '.number_format($total, 0, ',', '.'));
     }
@@ -597,6 +610,7 @@ class ActionController extends Controller
     /** Buat PO otomatis dari bahan yang stoknya di bawah minimum. */
     public function buatPo(Request $r)
     {
+        $v = $r->validate(['catatan' => 'nullable|string|max:190']);
         $kurang = DB::table('stok_item')->whereColumn('stok', '<', 'minimum')
             ->where('jenis', 'bahan')->get();
 
@@ -604,7 +618,6 @@ class ActionController extends Controller
             return back()->with('galat', 'Tidak ada bahan di bawah minimum — PO tidak diperlukan.');
         }
 
-        $nomor = 'PO-'.now()->format('ymd').'-'.str_pad((string) (DB::table('po')->count() + 1), 3, '0', STR_PAD_LEFT);
         $total = 0;
         $items = [];
 
@@ -620,15 +633,24 @@ class ActionController extends Controller
             ];
         }
 
-        $id = DB::table('po')->insertGetId([
-            'nomor' => $nomor, 'tanggal' => now()->toDateString(), 'status' => 'menunggu',
-            'total' => $total, 'catatan' => $r->input('catatan'),
-            'user_id' => auth()->id(), 'created_at' => now(), 'updated_at' => now(),
-        ]);
+        $nomor = DB::transaction(function () use ($total, $v, $items) {
+            $nextSeq = (int) DB::table('po')->max('id') + 1;
+            $nomor = 'PO-'.now()->format('ymd').'-'.str_pad((string) $nextSeq, 3, '0', STR_PAD_LEFT);
+            if (DB::table('po')->where('nomor', $nomor)->exists()) {
+                $nomor .= '-'.substr(bin2hex(random_bytes(2)), 0, 3);
+            }
+            $id = DB::table('po')->insertGetId([
+                'nomor' => $nomor, 'tanggal' => now()->toDateString(), 'status' => 'menunggu',
+                'total' => $total, 'catatan' => $v['catatan'] ?? null,
+                'user_id' => auth()->id(), 'created_at' => now(), 'updated_at' => now(),
+            ]);
 
-        foreach ($items as $it) {
-            DB::table('po_item')->insert($it + ['po_id' => $id]);
-        }
+            foreach ($items as $it) {
+                DB::table('po_item')->insert($it + ['po_id' => $id]);
+            }
+
+            return $nomor;
+        });
 
         return back()->with('ok', "PO {$nomor} dibuat: {$kurang->count()} item, total Rp ".number_format($total, 0, ',', '.').'.');
     }
@@ -658,7 +680,7 @@ class ActionController extends Controller
     public function storeKategori(Request $r)
     {
         $data = $r->validate([
-            'kode' => 'required|string|max:10|unique:kategori,kode',
+            'kode' => 'required|alpha_dash|max:10|unique:kategori,kode',
             'nama' => 'required|string|max:80',
             'akg_energi' => 'required|integer|min:0',
             'akg_protein' => 'required|numeric|min:0',
@@ -954,9 +976,12 @@ class ActionController extends Controller
         return back()->with('ok', 'Bahan dikeluarkan dari menu.');
     }
 
-    /** Perbarui data pengguna; password hanya diubah bila diisi. */
+    /** Perbarui data pengguna; password hanya diubah bila diisi; cegah admin mengunci akun sendiri. */
     public function updateUser(Request $r, int $id)
     {
+        $target = DB::table('users')->find($id);
+        abort_if(! $target, 404);
+
         $data = $r->validate([
             'name' => 'required|string|max:120',
             'email' => 'required|email|max:120|unique:users,email,'.$id,
@@ -966,20 +991,38 @@ class ActionController extends Controller
             'password' => 'nullable|string|min:6',
         ]);
 
+        $aktif = (bool) ($data['aktif'] ?? false);
+        if ((int) $id === (int) auth()->id()) {
+            if (! $aktif) {
+                return back()->with('galat', 'Tidak bisa menonaktifkan akun sendiri.');
+            }
+            if ($data['peran'] !== 'admin') {
+                return back()->with('galat', 'Tidak bisa menurunkan peran Admin milik sendiri.');
+            }
+        }
+
         $upd = [
             'name' => $data['name'], 'email' => $data['email'], 'peran' => $data['peran'],
-            'lokasi_id' => $data['lokasi_id'] ?? null, 'aktif' => (bool) ($data['aktif'] ?? false),
+            'lokasi_id' => $data['lokasi_id'] ?? null, 'aktif' => $aktif,
             'updated_at' => now(),
         ];
         if (! empty($data['password'])) {
             $upd['password'] = \Illuminate\Support\Facades\Hash::make($data['password']);
+            $upd['remember_token'] = null;
+        }
+        if (! $aktif) {
+            $upd['remember_token'] = null;
         }
         DB::table('users')->where('id', $id)->update($upd);
+
+        if ((! $aktif || ! empty($data['password'])) && \Illuminate\Support\Facades\Schema::hasTable('sessions')) {
+            DB::table('sessions')->where('user_id', $id)->delete();
+        }
 
         return redirect('/pengguna')->with('ok', 'Pengguna diperbarui.');
     }
 
-    /** Aktif/nonaktifkan pengguna selain akun sendiri. */
+    /** Aktif/nonaktifkan pengguna selain akun sendiri; cabut sesi aktif saat dinonaktifkan. */
     public function toggleUser(int $id)
     {
         $u = DB::table('users')->find($id);
@@ -987,17 +1030,29 @@ class ActionController extends Controller
         if ($u->id === auth()->id()) {
             return back()->with('galat', 'Tidak bisa menonaktifkan akun sendiri.');
         }
-        DB::table('users')->where('id', $id)->update(['aktif' => ! $u->aktif, 'updated_at' => now()]);
+        $nextAktif = ! $u->aktif;
+        $upd = ['aktif' => $nextAktif, 'updated_at' => now()];
+        if (! $nextAktif) {
+            $upd['remember_token'] = null;
+        }
+        DB::table('users')->where('id', $id)->update($upd);
+        if (! $nextAktif && \Illuminate\Support\Facades\Schema::hasTable('sessions')) {
+            DB::table('sessions')->where('user_id', $id)->delete();
+        }
 
         return back()->with('ok', 'Status pengguna diubah.');
     }
 
-    /** Unggah logo SPPG dan simpan path-nya di pengaturan. */
+    /** Unggah logo SPPG dan simpan path-nya di pengaturan (hapus logo lama agar tidak menumpuk). */
     public function uploadLogo(Request $r)
     {
-        $r->validate(['logo' => 'required|image|max:2048']);
+        $r->validate(['logo' => 'required|image|mimes:jpg,jpeg,png,webp|max:2048']);
+        $old = DB::table('pengaturan')->where('kunci', 'logo')->value('nilai');
         $path = $r->file('logo')->store('logo', 'public');
         DB::table('pengaturan')->updateOrInsert(['kunci' => 'logo'], ['nilai' => $path, 'updated_at' => now(), 'created_at' => now()]);
+        if ($old && $old !== $path) {
+            \Illuminate\Support\Facades\Storage::disk('public')->delete($old);
+        }
 
         return back()->with('ok', 'Logo diperbarui.');
     }

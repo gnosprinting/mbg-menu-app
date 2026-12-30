@@ -9,7 +9,7 @@
  * - Tombol "±" untuk input angka minus instan di keyboard iPhone/Android.
  */
 (function () {
-  var CDN_URL = 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
+  var CDN_URL = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
   var tesseractPromise = null;
   var workerPromise = null;
 
@@ -23,6 +23,7 @@
       }
       var s = document.createElement('script');
       s.src = CDN_URL;
+      s.crossOrigin = 'anonymous';
       s.async = true;
       s.onload = function () {
         if (window.Tesseract) resolve(window.Tesseract);
@@ -279,7 +280,9 @@
       setStatus(statusEl, 'Mengompresi foto & membaca angka suhu (termasuk tanda minus)...', 'info');
 
       prepareImages(file).then(function (res) {
-        var jpegName = (file.name || ('suhu_' + new Date().toISOString().slice(0, 19).replace(/[-:T]/g, ''))).replace(/\.[^.]+$/, '') + '.jpg';
+        var rawBase = (file.name || ('suhu_' + new Date().toISOString().slice(0, 19).replace(/[-:T]/g, ''))).replace(/\.[^.]+$/, '');
+        var safeBase = rawBase.replace(/[^A-Za-z0-9._-]/g, '_').slice(0, 64) || 'suhu';
+        var jpegName = safeBase + '.jpg';
         if (res.blob && typeof DataTransfer !== 'undefined') {
           try {
             var dt = new DataTransfer();
@@ -288,7 +291,7 @@
           } catch (e) {}
         }
 
-        // Pratinjau foto langsung + link simpan salinan ke HP
+        // Pratinjau foto langsung + link simpan salinan ke HP (aman via DOM API tanpa innerHTML)
         if (res.blob && statusEl && statusEl.parentNode) {
           var prevId = (statusEl.id || 'ocr') + '-preview';
           var prev = document.getElementById(prevId);
@@ -303,10 +306,23 @@
           var blobUrl = URL.createObjectURL(res.blob);
           prev.setAttribute('data-blob-url', blobUrl);
           var kb = Math.max(1, Math.round(res.blob.size / 1024));
-          prev.innerHTML =
-            '<img src="' + blobUrl + '" alt="Pratinjau foto">' +
-            '<div><b>Foto siap disimpan ke laporan</b> (' + kb + ' KB)<br>' +
-            '<a href="' + blobUrl + '" download="' + jpegName + '">Simpan salinan ke HP ↓</a></div>';
+          prev.textContent = '';
+          var img = document.createElement('img');
+          img.src = blobUrl;
+          img.alt = 'Pratinjau foto';
+          var wrap = document.createElement('div');
+          var title = document.createElement('b');
+          title.textContent = 'Foto siap disimpan ke laporan';
+          wrap.appendChild(title);
+          wrap.appendChild(document.createTextNode(' (' + kb + ' KB)'));
+          wrap.appendChild(document.createElement('br'));
+          var link = document.createElement('a');
+          link.href = blobUrl;
+          link.download = jpegName;
+          link.textContent = 'Simpan salinan ke HP ↓';
+          wrap.appendChild(link);
+          prev.appendChild(img);
+          prev.appendChild(wrap);
           prev.classList.add('show');
         }
 

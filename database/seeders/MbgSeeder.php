@@ -269,8 +269,8 @@ class MbgSeeder extends Seeder
         foreach ([
             ['Suhu chiller', '≤ 4 °C', '3,0 °C', 'aman', null],
             ['Suhu freezer', '≤ −18 °C', '−19,0 °C', 'aman', null],
-            ['Suhu masak inti', '≥ 70 °C', '74,0 °C', 'aman', null],
-            ['Waktu distribusi', '≤ 2 jam', '45 menit', 'aman', null],
+            ['Suhu masak inti', '≥ 75 °C', '82,0 °C', 'aman', null],
+            ['Waktu distribusi', '≤ 30 menit', '25 menit', 'aman', null],
             ['Pemisahan talenan', 'Merah / hijau', 'Tidak dipisah', 'deviasi', 'Talenan dipisah, briefing 5 petugas'],
         ] as $h) {
             DB::table('haccp_log')->insert([

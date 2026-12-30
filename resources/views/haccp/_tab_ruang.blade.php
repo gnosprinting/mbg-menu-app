@@ -44,7 +44,7 @@
             </td>
             <td>
               @if($r->foto)
-                <a href="{{ Storage::url($r->foto) }}" target="_blank"><img class="foto-thumb" src="{{ Storage::url($r->foto) }}" alt="Foto display"></a>
+                <a href="{{ Storage::url($r->foto) }}" target="_blank" rel="noopener noreferrer"><img class="foto-thumb" src="{{ Storage::url($r->foto) }}" alt="Foto display"></a>
               @else <span class="muted">—</span> @endif
             </td>
             <td>

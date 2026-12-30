@@ -157,7 +157,7 @@ tr:hover td{background:#FAFBFF}
 .empty{padding:26px;text-align:center;color:var(--muted);font-size:12px}
 
 /* chips, seg, tabs */
-.chip{display:inline-flex;align-items:center;gap:5px;border-radius:99px;padding:3px 9px;font-size:10px;font-weight:600}
+.chip{display:inline-flex;align-items:center;gap:5px;border-radius:99px;padding:3px 9px;font-size:10px;font-weight:600;white-space:nowrap}
 .chip.violet{background:var(--lilac);color:var(--violet-d)}
 .chip.green{background:var(--mint);color:#087F5B}
 .chip.orange{background:var(--lemon);color:#946200}
@@ -260,8 +260,8 @@ svg .axis{fill:#A7AEC7;font-size:9px;font-family:Inter,Arial,sans-serif}
 @media (max-width:900px){
   .menu-btn{display:inline-flex}
   .side{display:flex;position:fixed;top:0;left:0;bottom:0;height:100vh;width:min(84vw,300px);z-index:90;
-    transform:translateX(-102%);transition:transform .22s ease;box-shadow:0 18px 40px rgba(11,16,32,.28)}
-  .side.open{transform:none}
+    transform:translateX(-105%);transition:transform .16s ease-out;will-change:transform;box-shadow:0 18px 40px rgba(11,16,32,.28)}
+  .side.open{transform:translateX(0);left:0}
   .nav-backdrop{display:none;position:fixed;inset:0;z-index:80;background:rgba(11,16,32,.45);
     opacity:0;pointer-events:none;transition:opacity .2s}
   .nav-backdrop.show{display:block;opacity:1;pointer-events:auto}
@@ -355,7 +355,10 @@ svg .axis{fill:#A7AEC7;font-size:9px;font-family:Inter,Arial,sans-serif}
   --shadow:0 10px 30px rgba(0,0,0,.35); --shadow-sm:0 4px 14px rgba(0,0,0,.25);
 }
 [data-theme="dark"] body{background:var(--bg);color:var(--ink)}
-[data-theme="dark"] .card,[data-theme="dark"] .side{background:var(--card);border-color:var(--line)}
+[data-theme="dark"] .card{background:var(--card);border-color:var(--line)}
+[data-theme="dark"] .side{background:#101528 !important;border-color:var(--line);color:var(--ink)}
+[data-theme="dark"] .brand b,[data-theme="dark"] .profile b{color:var(--ink)}
+[data-theme="dark"] .nav{color:var(--ink-2)}
 [data-theme="dark"] .head{background:rgba(11,16,32,.88);border-color:var(--line)}
 [data-theme="dark"] .profile{background:#0F1526;border-color:var(--line);color:var(--ink)}
 [data-theme="dark"] .nav:hover{background:#1B2238}

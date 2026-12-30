@@ -4,8 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>@yield('title', 'Menu MBG') · SPPG</title>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <link rel="stylesheet" href="/vendor/fontawesome/css/all.min.css">
-<link rel="stylesheet" href="/css/ui.css?v=13">
+<link rel="stylesheet" href="/css/ui.css?v=14">
 <script>document.documentElement.dataset.theme = localStorage.getItem("mbg-theme") || "light";</script>
 <meta name="csrf-token" content="{{ csrf_token() }}">
 <script src="/js/search-select.js?v=3" defer></script>
@@ -53,7 +54,7 @@ $notifs = [];
 if ($deviasiCount > 0) {
     $notifs[] = ['label' => $deviasiCount.' deviasi HACCP terbuka', 'sub' => 'Perlu tindakan korektif segera', 'href' => '/haccp', 'cls' => 'red'];
 }
-if ($modeBgnBaru) {
+if ($modeBgnBaru && $boleh('pengaturan.lihat')) {
     $slhsNav = \App\Services\Regulasi::statusSlhs();
     if (in_array($slhsNav['kode'], ['kedaluwarsa', 'segera', 'belum'], true)) {
         $notifs[] = ['label' => $slhsNav['label'], 'sub' => 'Lengkapi/perbarui SLHS SPPG di Pengaturan', 'href' => '/pengaturan', 'cls' => $slhsNav['cls']];
@@ -146,7 +147,7 @@ if ($poMenungguCount > 0) {
       <div class="search" id="global-search-wrap">
         <i class="fa-solid {{ $I['search'] }}"></i>
         <input id="global-search" autocomplete="off" placeholder="Cari menu, bahan, atau halaman...">
-        <kbd>⌘K</kbd>
+        <kbd title="Tekan Ctrl+K atau Cmd+K untuk pencarian cepat">Ctrl+K</kbd>
         <div class="search-drop" id="global-search-results"></div>
       </div>
       <div class="right">
@@ -188,7 +189,7 @@ if ($poMenungguCount > 0) {
         <div class="demo-bar" role="region" aria-label="Status Mode Demo">
           <div class="demo-meta">
             <span class="demo-pill"><i class="fa-solid fa-bolt"></i> MODE DEMO</span>
-            <span>Inputan dibatasi &amp; otomatis kembali ke setelan awal setiap <b>{{ \App\Services\Demo::resetIntervalLabel() }}</b> (berikutnya dalam <b>{{ \App\Services\Demo::remainingHuman() }}</b>).</span>
+            <span>Inputan dibatasi &amp; otomatis kembali ke setelan awal setiap <b>{{ \App\Services\Demo::resetIntervalLabel() }}</b> · reset berikutnya dalam <b>{{ \App\Services\Demo::remainingHuman() }}</b>.</span>
           </div>
           <div class="demo-switch">
             @foreach(['admin' => 'Admin', 'gizi' => 'Gizi', 'dapur' => 'Dapur', 'pengawas' => 'Pengawas', 'akuntan' => 'Akuntan'] as $k => $lbl)

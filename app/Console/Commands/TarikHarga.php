@@ -66,13 +66,13 @@ class TarikHarga extends Command
         $this->info("Mengambil {$url} …");
 
         try {
-            $res = Http::timeout(45)->acceptJson()->get($url);
+            $res = Http::timeout(12)->acceptJson()->get($url);
         } catch (\Throwable $e) {
             // php.ini Laragon menunjuk CA bundle yang tidak ada; coba path lokal bila tersedia.
             $ca = env('HARGA_CA_BUNDLE') ?: 'C:/laragon/etc/ssl/cacert.pem';
             if (str_contains($e->getMessage(), 'certificate') && is_file($ca)) {
                 try {
-                    $res = Http::withOptions(['verify' => $ca])->timeout(45)->acceptJson()->get($url);
+                    $res = Http::withOptions(['verify' => $ca])->timeout(12)->acceptJson()->get($url);
                 } catch (\Throwable $e2) {
                     $this->error('Gagal menghubungi sumber: '.$e2->getMessage());
 

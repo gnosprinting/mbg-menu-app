@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Menu MBG · Aplikasi Perencanaan Menu, Gizi &amp; Operasional SPPG (BGN 2026)</title>
 <meta name="description" content="Platform manajemen Menu MBG dan operasional dapur SPPG: siklus menu 5/10 & 6/12 hari, hitung gizi TKPI & GGL, belanja BDD, stok/PO, HACCP/SLHS, dan 14+ laporan resmi BGN.">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <link rel="stylesheet" href="/vendor/fontawesome/css/all.min.css">
 <style>
   :root{
@@ -429,7 +430,7 @@
         <p class="sec-desc">Setiap peran bekerja di halaman yang ringkas dan cepat—baik dari komputer ruang gizi maupun ponsel petugas dapur.</p>
         <div class="work-note">
           <b><i class="fa-solid fa-wifi"></i> Ringan &amp; Siap di Kondisi Lapangan</b>
-          Halaman ringan tanpa beban skrip berlebih, mendukung mode gelap/terang, pencarian cepat <code>⌘K</code>, serta antrean offline saat sinyal dapur tidak stabil.
+          Halaman ringan tanpa beban skrip berlebih, mendukung mode gelap/terang, pencarian cepat <code>Ctrl+K</code>, serta antrean offline saat sinyal dapur tidak stabil.
         </div>
       </div>
 
@@ -598,7 +599,7 @@
       <div class="cta-banner">
         <div>
           <h3>Uji Coba Langsung Sebelum Memutuskan</h3>
-          <p>Masuk ke versi demo dengan 5 peran SPPG tanpa registrasi. Seluruh inputan pengunjung dibatasi wajar dan otomatis kembali ke setelan awal setiap {{ $resetLabel }} (setelah hari ke-10 siklus).</p>
+          <p>Masuk ke versi demo dengan 5 peran SPPG tanpa registrasi. Seluruh inputan pengunjung dibatasi wajar dan otomatis kembali ke setelan awal setiap {{ $resetLabel }}.</p>
           <div class="cta-contact">{{ $companyName }} · {{ $contactName }} · {{ $contactEmail }}</div>
         </div>
         <div class="cta-btns">

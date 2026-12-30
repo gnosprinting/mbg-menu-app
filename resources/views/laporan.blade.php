@@ -8,7 +8,11 @@
   $qMenu = 'kategori='.$kat->id.'&hari='.$hari;
   $qBelanja = $qMenu.'&porsi='.$porsi;
   $qRentang = 'rentang='.$rentang;
-  $bolehBersih = \App\Services\Akses::boleh('operasional.tulis');
+  $peranAktif = auth()->user()?->peran;
+  $bolehBersih = $peranAktif === 'admin';
+  $bolehSpj = in_array($peranAktif, ['admin', 'akuntan'], true);
+  $bolehLampiran = in_array($peranAktif, ['admin', 'gizi', 'akuntan'], true);
+  $bolehKlinis = in_array($peranAktif, ['admin', 'gizi', 'dapur', 'pengawas'], true);
 @endphp
 
 <div class="page-top">
@@ -74,8 +78,12 @@
       <div class="card-head"><div><h3>SPJ Keuangan Banper SPPG (3 Komponen)</h3><div class="sub">Pagu bahan 2 tingkat (Rp 8 rb / 10 rb) + Operasional + Insentif</div></div></div>
       <p class="card-desc">Ringkasan plafon &amp; realisasi bahan baku per kategori, plafon operasional dapur, insentif layanan Perban 13/2026, daftar PO, dan TTD Kepala SPPG &amp; Akuntan.</p>
       <div style="display:flex;gap:8px;margin-top:12px">
-        <a class="btn sm" href="/export/spj-keuangan.pdf?hari={{ $hari }}"><i class="fa-solid fa-file-pdf"></i> SPJ PDF</a>
-        <a class="btn ghost sm" href="/export/spj-keuangan.xlsx?hari={{ $hari }}"><i class="fa-solid fa-file-excel"></i> SPJ Excel</a>
+        @if($bolehSpj)
+          <a class="btn sm" href="/export/spj-keuangan.pdf?hari={{ $hari }}"><i class="fa-solid fa-file-pdf"></i> SPJ PDF</a>
+          <a class="btn ghost sm" href="/export/spj-keuangan.xlsx?hari={{ $hari }}"><i class="fa-solid fa-file-excel"></i> SPJ Excel</a>
+        @else
+          <span class="chip orange">Khusus Admin &amp; Akuntan</span>
+        @endif
       </div>
     </div>
 
@@ -83,7 +91,11 @@
       <div class="card-head"><div><h3>Laporan Pelaksanaan SPPG (Lampiran XVI)</h3><div class="sub">Format berkala 2 mingguan / bulanan SK Kepala BGN 401.1/2025</div></div></div>
       <p class="card-desc">Memuat BAB I–IV: identitas &amp; SLHS SPPG, rekap penerima (Peserta Didik, Pendidik, 3B), daftar menu siklus aktif + kepatuhan GGL, dan susunan tim SPPG.</p>
       <div style="display:flex;gap:8px;margin-top:12px">
-        <a class="btn sm" href="/export/pelaksanaan-sppg.pdf"><i class="fa-solid fa-file-pdf"></i> Lampiran XVI PDF</a>
+        @if($bolehLampiran)
+          <a class="btn sm" href="/export/pelaksanaan-sppg.pdf"><i class="fa-solid fa-file-pdf"></i> Lampiran XVI PDF</a>
+        @else
+          <span class="chip orange">Khusus Admin, Gizi &amp; Akuntan</span>
+        @endif
       </div>
     </div>
   </div>
@@ -126,8 +138,12 @@
     <div class="card-head"><div><h3>Deteksi alergi</h3><div class="sub">Menu hari {{ $hari }} · termasuk 3B &amp; pengganti</div></div></div>
     <p class="card-desc">Daftar PM alergi, bahan pemicu pada siklus aktif, status terpicu/aman, dan menu pengganti.</p>
     <div style="display:flex;gap:8px;margin-top:12px">
-      <a class="btn sm" href="/export/alergi.pdf?hari={{ $hari }}"><i class="fa-solid fa-file-pdf"></i> PDF</a>
-      <a class="btn ghost sm" href="/export/alergi.xlsx?hari={{ $hari }}"><i class="fa-solid fa-file-excel"></i> Excel</a>
+      @if($bolehKlinis)
+        <a class="btn sm" href="/export/alergi.pdf?hari={{ $hari }}"><i class="fa-solid fa-file-pdf"></i> PDF</a>
+        <a class="btn ghost sm" href="/export/alergi.xlsx?hari={{ $hari }}"><i class="fa-solid fa-file-excel"></i> Excel</a>
+      @else
+        <span class="chip orange">Khusus Tim Gizi, Dapur &amp; HACCP</span>
+      @endif
     </div>
   </div>
 
@@ -144,11 +160,13 @@
     <div class="card-head"><div><h3>HACCP, Suhu &amp; Rencana 12 Langkah</h3><div class="sub">Pilot Project Suhu BGN, Freezer Periodik &amp; Rencana HACCP</div></div></div>
     <p class="card-desc">Unduh 3 dokumen PDF resmi keamanan pangan siap TTD (KOP SPPG) plus checklist &amp; sisa makanan.</p>
     <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:12px">
-      <a class="btn sm" href="/export/suhu-harian.pdf?foto=1"><i class="fa-solid fa-file-pdf"></i> Suhu Harian</a>
-      <a class="btn sm" href="/export/suhu-ruang.pdf?foto=1"><i class="fa-solid fa-snowflake"></i> Suhu Ruang</a>
-      <a class="btn sm" href="/export/rencana-haccp.pdf"><i class="fa-solid fa-file-contract"></i> Rencana HACCP</a>
-      <a class="btn ghost sm" href="/export/haccp.pdf?{{ $qRentang }}">Checklist PDF</a>
-      <a class="btn ghost sm" href="/export/haccp.xlsx?{{ $qRentang }}">Checklist Excel</a>
+      @if($bolehKlinis)
+        <a class="btn sm" href="/export/suhu-harian.pdf?foto=1"><i class="fa-solid fa-file-pdf"></i> Suhu Harian</a>
+        <a class="btn sm" href="/export/suhu-ruang.pdf?foto=1"><i class="fa-solid fa-snowflake"></i> Suhu Ruang</a>
+        <a class="btn sm" href="/export/rencana-haccp.pdf"><i class="fa-solid fa-file-contract"></i> Rencana HACCP</a>
+        <a class="btn ghost sm" href="/export/haccp.pdf?{{ $qRentang }}">Checklist PDF</a>
+        <a class="btn ghost sm" href="/export/haccp.xlsx?{{ $qRentang }}">Checklist Excel</a>
+      @endif
       <a class="btn ghost sm" href="/export/sisa.pdf?{{ $qRentang }}">Sisa PDF</a>
       <a class="btn ghost sm" href="/export/sisa.xlsx?{{ $qRentang }}">Sisa Excel</a>
     </div>

@@ -464,31 +464,11 @@ class PageController extends Controller
             ->get(['m.*', 'i.nama', 'i.satuan']);
 
         $po = DB::table('po')->orderByDesc('id')->limit(8)->get();
-        $poItems = DB::table('po_item')->get()->groupBy('po_id');
+        $poIds = $po->pluck('id')->all();
+        $poItems = empty($poIds) ? collect() : DB::table('po_item')->whereIn('po_id', $poIds)->get()->groupBy('po_id');
         $poUsers = DB::table('users')->pluck('name', 'id');
 
         return view('stok', compact('items', 'mutasi', 'penerima', 'po', 'poItems', 'poUsers', 'hari', 'jumlah'));
-    }
-
-    /** Log HACCP dan jumlah deviasi dengan filter rentang tanggal. */
-    public function haccp(Request $r)
-    {
-        $rentang = in_array($r->rentang, ['hari', '14', '30', 'semua'], true) ? $r->rentang : 'hari';
-        $q = DB::table('haccp_log');
-        if ($rentang === 'hari') {
-            $q->whereDate('tanggal', now()->toDateString());
-        } elseif ($rentang === '14') {
-            $q->whereDate('tanggal', '>=', now()->subDays(13)->toDateString());
-        } elseif ($rentang === '30') {
-            $q->whereDate('tanggal', '>=', now()->subDays(29)->toDateString());
-        }
-        $logs = $q->orderByDesc('tanggal')->orderByDesc('id')->get();
-        $deviasi = $logs->where('status', 'deviasi')->count();
-        $suhuMasak = $logs->firstWhere('titik_kontrol', 'Suhu masak inti')->nilai ?? '—';
-        $modeBaru = Regulasi::isBaru();
-        $slhs = $modeBaru ? Regulasi::statusSlhs() : null;
-
-        return view('haccp', compact('logs', 'deviasi', 'rentang', 'suhuMasak', 'modeBaru', 'slhs'));
     }
 
     /** Catatan sisa makanan per kelompok pangan dengan filter rentang tanggal. */
@@ -780,8 +760,9 @@ class PageController extends Controller
     {
         $users = DB::table('users as u')->leftJoin('lokasi as l', 'l.id', '=', 'u.lokasi_id')
             ->orderBy('u.name')->get(['u.*', 'l.nama as lokasi']);
+        $lokasiList = DB::table('lokasi')->orderBy('nama')->get();
 
-        return view('pengguna', compact('users'));
+        return view('pengguna', compact('users', 'lokasiList'));
     }
 
     /** Data pengguna untuk halaman ubah. */

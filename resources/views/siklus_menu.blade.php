@@ -128,7 +128,7 @@
             </select>
           </label>
           <label class="field">Gram
-            <input type="number" step="0.1" min="0.1" name="gram" id="gram-inp" value="{{ $base['pokok'] }}">
+            <input type="number" step="0.1" min="0.1" max="5000" name="gram" id="gram-inp" value="{{ $base['pokok'] }}">
           </label>
         </div>
         <div class="footnote" id="gram-note">Gram basis SD 1–3 · kategori lain mengikuti profil.</div>
@@ -160,7 +160,7 @@
             </select>
           </label>
           <label class="field">Gram
-            <input type="number" step="0.1" min="0.1" name="gram" value="55" required>
+            <input type="number" step="0.1" min="0.1" max="5000" name="gram" value="55" required>
           </label>
         </div>
         <label class="field" style="margin-top:8px">Bahan tambahan

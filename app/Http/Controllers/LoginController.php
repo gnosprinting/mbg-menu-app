@@ -27,15 +27,15 @@ class LoginController extends Controller
             'password' => 'required|string',
         ]);
 
-        $user = \App\Models\User::where('email', $data['email'])->first();
-        if ($user && ! $user->aktif) {
-            return back()->withErrors(['email' => 'Akun Anda sedang dinonaktifkan. Hubungi Admin SPPG.'])->onlyInput('email');
-        }
-
+        // Verifikasi kecocokan sandi lebih dulu agar tidak membocorkan status akun nonaktif ke pihak luar.
         if (Auth::attempt($data + ['aktif' => true], $r->boolean('ingat'))) {
             $r->session()->regenerate();
 
             return redirect()->intended('/');
+        }
+
+        if (Auth::validate($data)) {
+            return back()->withErrors(['email' => 'Akun Anda sedang dinonaktifkan. Hubungi Admin SPPG.'])->onlyInput('email');
         }
 
         return back()->withErrors(['email' => 'Email atau kata sandi tidak cocok.'])->onlyInput('email');

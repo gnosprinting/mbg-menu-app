@@ -39,9 +39,10 @@ class HaccpExportController extends Controller
 
     private function renderPdf(string $view, array $data, string $filename, string $periode, string $orientasi = 'landscape')
     {
+        $filename = preg_replace('/[^A-Za-z0-9._-]/', '_', $filename) ?: 'laporan_haccp.pdf';
         $data['kop'] = $this->kop();
         $html = view($view, $data)->render();
-        $pdf = new Dompdf(['isRemoteEnabled' => false, 'defaultFont' => 'DejaVu Sans']);
+        $pdf = new Dompdf(['isRemoteEnabled' => false, 'isPhpEnabled' => false, 'defaultFont' => 'DejaVu Sans']);
         $pdf->loadHtml($html);
         $pdf->setPaper('A4', $orientasi);
         $pdf->render();
@@ -69,7 +70,7 @@ class HaccpExportController extends Controller
     /** PDF A — Laporan Pemantauan Suhu Harian (KOP SPPG, 6 bagian Pilot Project BGN + foto opsional). */
     public function suhuHarianPdf(Request $r)
     {
-        $tanggal = $r->filled('tanggal') ? (string) $r->tanggal : now()->toDateString();
+        $tanggal = SuhuHaccp::safeDate($r->input('tanggal'));
         $includeFoto = $r->input('foto', '1') !== '0';
         $laporan = SuhuHaccp::dataLaporanHarian($tanggal, $includeFoto);
 
@@ -86,8 +87,8 @@ class HaccpExportController extends Controller
     public function suhuRuangPdf(Request $r)
     {
         $jenis = array_key_exists((string) $r->jenis, SuhuHaccp::RUANG_RULES) ? (string) $r->jenis : 'freezer';
-        $dari = $r->filled('dari') ? (string) $r->dari : now()->subDays(13)->toDateString();
-        $sampai = $r->filled('sampai') ? (string) $r->sampai : now()->toDateString();
+        $dari = SuhuHaccp::safeDate($r->input('dari'), now()->subDays(13)->toDateString());
+        $sampai = SuhuHaccp::safeDate($r->input('sampai'), now()->toDateString());
         $includeFoto = $r->input('foto', '1') !== '0';
         $laporan = SuhuHaccp::dataLaporanRuang($jenis, $dari, $sampai, $includeFoto);
 
@@ -104,8 +105,8 @@ class HaccpExportController extends Controller
     public function rencanaHaccpPdf(Request $r)
     {
         $siklusId = $r->filled('siklus_id') ? (int) $r->siklus_id : null;
-        $dari = $r->filled('dari') ? (string) $r->dari : null;
-        $sampai = $r->filled('sampai') ? (string) $r->sampai : null;
+        $dari = $r->filled('dari') ? SuhuHaccp::safeDate($r->input('dari')) : null;
+        $sampai = $r->filled('sampai') ? SuhuHaccp::safeDate($r->input('sampai')) : null;
         $rencana = SuhuHaccp::dataRencanaHaccp($siklusId, $dari, $sampai);
 
         return $this->renderPdf(

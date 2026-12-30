@@ -12,7 +12,7 @@ use Symfony\Component\HttpFoundation\Response;
 /**
  * DemoGuard — penjaga mode demo (aktif hanya bila APP_DEMO=true).
  *
- * 1. Menjalankan fallback auto-reset bila sudah melewati 24 jam sejak reset terakhir.
+ * 1. Menjalankan fallback auto-reset bila sudah melewati interval reset (default 10 hari / 1 siklus).
  * 2. Melindungi 5 akun demo bawaan agar tidak dinonaktifkan/diubah sandinya oleh pengunjung.
  * 3. Membatasi kuota input & laju tulis (rate limit) agar demo tetap bersih dan responsif.
  */
@@ -24,7 +24,7 @@ class DemoGuard
             return $next($request);
         }
 
-        // Lazy auto-reset setiap 24 jam (fallback bila cron scheduler hosting tidak berjalan).
+        // Lazy auto-reset per 1 siklus (fallback bila cron scheduler hosting tidak berjalan).
         if (! app()->runningUnitTests() && ! $request->is('up') && Demo::isResetDue()) {
             Demo::resetNow();
         }

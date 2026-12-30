@@ -89,7 +89,10 @@ class Belanja
             $total = 0.0;
 
             foreach ($kategori as $k) {
-                $porsi = (int) ($penerima[$k->id] ?? 100) ?: 100;
+                $porsi = (int) ($penerima[$k->id] ?? 0);
+                if ($porsi <= 0) {
+                    continue;
+                }
                 $b = self::kebutuhan($k->id, $hari, $porsi, $siklusId);
                 $c = Nutrition::komposisi($k->id, $hari, $siklusId);
                 $rows[] = [

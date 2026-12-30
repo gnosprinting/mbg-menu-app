@@ -163,22 +163,45 @@ class SuhuHaccp
         ];
     }
 
+    /** Validasi tanggal format YYYY-MM-DD agar parameter query buruk tidak memicu HTTP 500. */
+    public static function safeDate(?string $val, ?string $fallback = null): string
+    {
+        $fb = $fallback ?? now()->toDateString();
+        $v = trim((string) $val);
+        if ($v === '' || ! preg_match('/^\d{4}-\d{2}-\d{2}$/', $v)) {
+            return $fb;
+        }
+        try {
+            $c = Carbon::createFromFormat('Y-m-d', $v);
+
+            return $c && $c->format('Y-m-d') === $v ? $v : $fb;
+        } catch (\Throwable) {
+            return $fb;
+        }
+    }
+
     /** Konversi file gambar lokal di storage/app/public menjadi data URI base64 untuk DomPDF. */
     public static function fotoBase64(?string $relPath): ?string
     {
         if (! $relPath) {
             return null;
         }
-        $full = storage_path('app/public/'.ltrim($relPath, '/'));
+        $baseDir = realpath(storage_path('app/public'));
+        $full = realpath(storage_path('app/public/'.ltrim($relPath, '/')));
+        if (! $baseDir || ! $full || ! str_starts_with($full, $baseDir.DIRECTORY_SEPARATOR)) {
+            return null;
+        }
         if (! is_file($full) || filesize($full) > 2 * 1024 * 1024) {
             return null;
         }
         $ext = strtolower(pathinfo($full, PATHINFO_EXTENSION));
+        if (! in_array($ext, ['jpg', 'jpeg', 'png', 'webp', 'gif'], true)) {
+            return null;
+        }
         $mime = match ($ext) {
             'png' => 'image/png',
             'webp' => 'image/webp',
             'gif' => 'image/gif',
-            'svg' => 'image/svg+xml',
             default => 'image/jpeg',
         };
 
@@ -236,7 +259,7 @@ class SuhuHaccp
             : '';
 
         $gh = GoldenHour::batchDetail(null, $tanggal);
-        $totalPm = (int) Belanja::totalPenerima();
+        $totalPm = (int) (Belanja::totalPenerima()['total'] ?? 0);
         $menuList = $makanan->pluck('nama_menu')->unique()->values()->all();
         if (empty($menuList)) {
             $siklus = Siklus::aktif();

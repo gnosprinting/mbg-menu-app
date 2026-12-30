@@ -88,11 +88,19 @@ class ExportController extends Controller
     }
 
     /** Render view menjadi PDF A4 dan kirim sebagai attachment. */
+    /** Sanitasi nama berkas ekspor untuk mencegah injeksi header Content-Disposition. */
+    private function safeFilename(string $filename): string
+    {
+        return preg_replace('/[^A-Za-z0-9._-]/', '_', $filename) ?: 'laporan.bin';
+    }
+
+    /** Render view PDF dengan Dompdf (akses file lokal saja, tanpa skrip/remote). */
     private function pdf(string $view, array $data, string $filename, string $periode, string $orientasi = 'landscape')
     {
+        $filename = $this->safeFilename($filename);
         $data['kop'] = $this->kop();
         $html = view($view, $data)->render();
-        $pdf = new Dompdf(['isRemoteEnabled' => false, 'defaultFont' => 'DejaVu Sans']);
+        $pdf = new Dompdf(['isRemoteEnabled' => false, 'isPhpEnabled' => false, 'defaultFont' => 'DejaVu Sans']);
         $pdf->loadHtml($html);
         $pdf->setPaper('A4', $orientasi);
         $pdf->render();
@@ -105,15 +113,36 @@ class ExportController extends Controller
         ]);
     }
 
-    /** Simpan Spreadsheet sementara, catat riwayat, lalu kirim sebagai unduhan. */
+    /** Netralkan potensi Excel Formula Injection lalu kirim XLSX dari memori tanpa meninggalkan berkas temp. */
     private function xlsx(Spreadsheet $s, string $filename, string $periode)
     {
-        $tmp = storage_path('app/'.uniqid('exp_', true).'_'.$filename);
-        (new Xlsx($s))->save($tmp);
-        $size = is_file($tmp) ? (int) filesize($tmp) : 0;
-        $this->catatUnduhan($filename, 'Excel', $periode, $size);
+        $filename = $this->safeFilename($filename);
 
-        return response()->download($tmp, $filename)->deleteFileAfterSend(true);
+        foreach ($s->getAllSheets() as $sheet) {
+            foreach ($sheet->getRowIterator() as $row) {
+                $cellIterator = $row->getCellIterator();
+                $cellIterator->setIterateOnlyExistingCells(true);
+                foreach ($cellIterator as $cell) {
+                    $val = $cell->getValue();
+                    if (is_string($val) && preg_match('/^[\s]*[=+\-@\t\r]/', $val)) {
+                        $cell->setValueExplicit("'".$val, \PhpOffice\PhpSpreadsheet\Cell\DataType::TYPE_STRING);
+                    }
+                }
+            }
+        }
+
+        $stream = fopen('php://temp', 'r+b');
+        (new Xlsx($s))->save($stream);
+        rewind($stream);
+        $bytes = (string) stream_get_contents($stream);
+        fclose($stream);
+
+        $this->catatUnduhan($filename, 'Excel', $periode, strlen($bytes));
+
+        return response($bytes, 200, [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            'Content-Disposition' => 'attachment; filename="'.$filename.'"',
+        ]);
     }
 
     /** Ekspor tabel komposisi gizi ke PDF. */
@@ -312,26 +341,42 @@ class ExportController extends Controller
             : collect();
 
         $rows = [];
-        foreach (DB::table('pm_alergi as p')->leftJoin('kategori as k', 'k.id', '=', 'p.kategori_id')
+        $pmList = DB::table('pm_alergi as p')->leftJoin('kategori as k', 'k.id', '=', 'p.kategori_id')
             ->join('lokasi as l', 'l.id', '=', 'p.lokasi_id')->orderBy('p.nama')
-            ->get(['p.*', 'k.nama as kategori', 'l.nama as lokasi']) as $pm) {
-            $bahanPm = $menu
-                ? $bahanIds->merge(
-                    DB::table('menu_tambahan')->where('menu_hari_id', $menu->id)
-                        ->where('kategori_id', $pm->kategori_id)->pluck('bahan_id')
-                )
-                : collect();
-            $alergenBahan = DB::table('alergen_bahan')->whereIn('bahan_id', $bahanPm)
+            ->get(['p.*', 'k.nama as kategori', 'l.nama as lokasi']);
+
+        $tambahanByKat = $menu
+            ? DB::table('menu_tambahan')->where('menu_hari_id', $menu->id)->get(['kategori_id', 'bahan_id'])->groupBy('kategori_id')
+            : collect();
+        $allBahanIds = $bahanIds->merge($tambahanByKat->flatten()->pluck('bahan_id'))->unique()->values();
+        $alergenByBahan = $allBahanIds->isNotEmpty()
+            ? DB::table('alergen_bahan')->whereIn('bahan_id', $allBahanIds)
                 ->join('alergen as a', 'a.id', '=', 'alergen_bahan.alergen_id')
                 ->join('bahan as b', 'b.id', '=', 'alergen_bahan.bahan_id')
-                ->get(['a.id as alergen_id', 'a.nama as alergen', 'b.nama as bahan']);
-            $ids = DB::table('alergen_pm')->where('pm_alergi_id', $pm->id)->pluck('alergen_id');
+                ->get(['alergen_bahan.bahan_id', 'a.id as alergen_id', 'a.nama as alergen', 'b.nama as bahan'])
+                ->groupBy('bahan_id')
+            : collect();
+        $alergenPmByPm = $pmList->isNotEmpty()
+            ? DB::table('alergen_pm as ap')
+                ->join('alergen as a', 'a.id', '=', 'ap.alergen_id')
+                ->whereIn('ap.pm_alergi_id', $pmList->pluck('id'))
+                ->get(['ap.pm_alergi_id', 'ap.alergen_id', 'a.nama'])
+                ->groupBy('pm_alergi_id')
+            : collect();
+
+        foreach ($pmList as $pm) {
+            $bahanPm = $menu
+                ? $bahanIds->merge(($tambahanByKat->get($pm->kategori_id) ?? collect())->pluck('bahan_id'))->unique()
+                : collect();
+            $alergenBahan = $bahanPm->flatMap(fn ($bid) => $alergenByBahan->get($bid, collect()));
+            $pmAlergens = $alergenPmByPm->get($pm->id, collect());
+            $ids = $pmAlergens->pluck('alergen_id');
             $bentrok = $alergenBahan->whereIn('alergen_id', $ids);
             $pg = $pengganti->get($pm->id);
             $rows[] = [
                 'nama' => $pm->nama, 'kelas' => $pm->kelas, 'kategori' => $pm->kategori,
                 'lokasi' => $pm->lokasi,
-                'alergen' => DB::table('alergen')->whereIn('id', $ids)->pluck('nama')->implode(', '),
+                'alergen' => $pmAlergens->pluck('nama')->implode(', '),
                 'bahan' => $bentrok->pluck('bahan')->unique()->implode(', '),
                 'status' => $bentrok->isNotEmpty() ? 'TERPICU' : 'AMAN',
                 'pengganti' => $bentrok->isNotEmpty() ? ($pg->menu_pengganti ?? 'belum diisi') : '—',
@@ -569,11 +614,18 @@ class ExportController extends Controller
         if ($lokasiTerpilih) {
             $qLok->where('id', $lokasiTerpilih->id);
         }
-        $lokasiList = $qLok->get()->map(function ($l) {
-            $l->baris = DB::table('penerima_kategori as pk')
+        $lokasiRaw = $qLok->get();
+        $barisByLok = $lokasiRaw->isNotEmpty()
+            ? DB::table('penerima_kategori as pk')
                 ->join('kategori as k', 'k.id', '=', 'pk.kategori_id')
-                ->where('pk.lokasi_id', $l->id)->whereNull('pk.berlaku_sampai')
-                ->orderBy('k.urutan')->get(['k.nama as kategori', 'pk.jumlah']);
+                ->whereIn('pk.lokasi_id', $lokasiRaw->pluck('id'))
+                ->whereNull('pk.berlaku_sampai')
+                ->orderBy('k.urutan')
+                ->get(['pk.lokasi_id', 'k.nama as kategori', 'pk.jumlah'])
+                ->groupBy('lokasi_id')
+            : collect();
+        $lokasiList = $lokasiRaw->map(function ($l) use ($barisByLok) {
+            $l->baris = $barisByLok->get($l->id, collect());
 
             return $l;
         });
@@ -648,11 +700,18 @@ class ExportController extends Controller
         $siklus = Siklus::aktif();
         $pola = Siklus::pola();
         $sd = DB::table('kategori')->where('kode', 'SD13')->first() ?? DB::table('kategori')->orderBy('urutan')->first();
-        $lokasi = DB::table('lokasi')->where('aktif', true)->orderBy('nama')->get()->map(function ($l) {
-            $l->baris = DB::table('penerima_kategori as pk')
+        $lokasiRaw = DB::table('lokasi')->where('aktif', true)->orderBy('nama')->get();
+        $barisByLok = $lokasiRaw->isNotEmpty()
+            ? DB::table('penerima_kategori as pk')
                 ->join('kategori as k', 'k.id', '=', 'pk.kategori_id')
-                ->where('pk.lokasi_id', $l->id)->whereNull('pk.berlaku_sampai')
-                ->orderBy('k.urutan')->get(['k.nama as kategori', 'pk.jumlah']);
+                ->whereIn('pk.lokasi_id', $lokasiRaw->pluck('id'))
+                ->whereNull('pk.berlaku_sampai')
+                ->orderBy('k.urutan')
+                ->get(['pk.lokasi_id', 'k.nama as kategori', 'pk.jumlah'])
+                ->groupBy('lokasi_id')
+            : collect();
+        $lokasi = $lokasiRaw->map(function ($l) use ($barisByLok) {
+            $l->baris = $barisByLok->get($l->id, collect());
             $l->total = (int) $l->baris->sum('jumlah');
 
             return $l;

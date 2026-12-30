@@ -4,8 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Masuk · Menu MBG</title>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <link rel="stylesheet" href="/vendor/fontawesome/css/all.min.css">
-<link rel="stylesheet" href="/css/ui.css?v=12">
+<link rel="stylesheet" href="/css/ui.css?v=14">
 <style>
   body{display:flex;min-height:100vh;align-items:center;justify-content:center;background:
     radial-gradient(900px 400px at 15% 5%, #EDE7FF 0, transparent 60%),
@@ -35,8 +36,12 @@
 </head>
 <body>
   @php
-    $logo = DB::table('pengaturan')->where('kunci', 'logo')->value('nilai');
-    $sppgNama = DB::table('pengaturan')->where('kunci', 'sppg_nama')->value('nilai') ?: 'SPPG';
+    $logo = null;
+    $sppgNama = 'SPPG';
+    try {
+      $logo = DB::table('pengaturan')->where('kunci', 'logo')->value('nilai');
+      $sppgNama = DB::table('pengaturan')->where('kunci', 'sppg_nama')->value('nilai') ?: 'SPPG';
+    } catch (\Throwable) {}
   @endphp
   <div class="auth">
     <div class="left">
@@ -74,7 +79,7 @@
       @if(\App\Services\Demo::enabled())
       <div class="demo" style="background:#F7F4FF;border:1px solid #DDD2FF;border-radius:14px;padding:12px 14px;margin-top:16px">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:6px">
-          <b style="color:#4A25C9"><i class="fa-solid fa-bolt"></i> Mode Demo Aktif (Reset {{ \App\Services\Demo::resetIntervalLabel() }})</b>
+          <b style="color:#4A25C9"><i class="fa-solid fa-bolt"></i> Mode Demo Aktif · Reset {{ \App\Services\Demo::resetIntervalLabel() }}</b>
           <a href="/demo" style="background:#5B3BE8;color:#fff;padding:5px 11px;border-radius:99px;font-size:11px;font-weight:700;text-decoration:none">Masuk Demo 1-Klik →</a>
         </div>
         <div>Sandi semua akun demo: <code>password</code> · Reset otomatis dalam <b>{{ \App\Services\Demo::remainingHuman() }}</b>.</div>

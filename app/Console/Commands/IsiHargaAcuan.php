@@ -24,6 +24,7 @@ class IsiHargaAcuan extends Command
         $isi = 0;
         $namaAcuan = [];
 
+        $updates = [];
         foreach ($bahan as $b) {
             $match = null;
             foreach ($acuan as $a) {
@@ -43,13 +44,20 @@ class IsiHargaAcuan extends Command
             if (! $match) {
                 continue;
             }
-            if (! $this->option('dry')) {
-                DB::table('bahan')->where('id', $b->id)->update(['harga' => $match->harga, 'updated_at' => now()]);
-                DB::table('bahan_versi')->where('bahan_id', $b->id)->whereNull('berlaku_sampai')
-                    ->update(['harga' => $match->harga, 'updated_at' => now()]);
-            }
+            $updates[$b->id] = (int) $match->harga;
             $isi++;
             $namaAcuan[] = $b->nama.' → Rp '.number_format($match->harga, 0, ',', '.');
+        }
+
+        if (! $this->option('dry') && ! empty($updates)) {
+            $now = now();
+            DB::transaction(function () use ($updates, $now) {
+                foreach ($updates as $id => $harga) {
+                    DB::table('bahan')->where('id', $id)->update(['harga' => $harga, 'updated_at' => $now]);
+                    DB::table('bahan_versi')->where('bahan_id', $id)->whereNull('berlaku_sampai')
+                        ->update(['harga' => $harga, 'updated_at' => $now]);
+                }
+            });
         }
 
         $this->info("Harga terisi: {$isi} bahan (dari ".count($bahan).' bahan tanpa harga).');

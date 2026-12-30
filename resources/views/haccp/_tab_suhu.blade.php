@@ -199,7 +199,7 @@
             <td>
               @php $fotoUtama = $row->u1_foto ?: ($row->u2_foto ?: $row->u3_foto); @endphp
               @if($fotoUtama)
-                <a href="{{ Storage::url($fotoUtama) }}" target="_blank"><img class="foto-thumb" src="{{ Storage::url($fotoUtama) }}" alt="Foto termometer"></a>
+                <a href="{{ Storage::url($fotoUtama) }}" target="_blank" rel="noopener noreferrer"><img class="foto-thumb" src="{{ Storage::url($fotoUtama) }}" alt="Foto termometer"></a>
               @else <span class="muted">—</span> @endif
             </td>
             <td>

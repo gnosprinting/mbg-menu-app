@@ -49,6 +49,8 @@ class ImportTkpi extends Command
         $insert = 0;
         $skip = 0;
         $ada = DB::table('bahan')->pluck('nama')->map(fn ($n) => mb_strtolower(trim($n)))->flip()->all();
+        $batch = [];
+        $now = now();
 
         while (($r = fgetcsv($fh, 0, ';')) !== false) {
             if (count($r) < 22) {
@@ -79,7 +81,7 @@ class ImportTkpi extends Command
 
             $num = fn ($k) => (float) str_replace(',', '.', (string) ($r[$idx[$k]] ?? 0));
 
-            DB::table('bahan')->insert([
+            $batch[] = [
                 'nama' => $nama,
                 'kelompok' => $kel,
                 'energi' => $num('calories'),
@@ -97,13 +99,21 @@ class ImportTkpi extends Command
                 'urt_label' => null,
                 'mentah' => true,
                 'sumber' => 'TKPI',
-                'created_at' => now(),
-                'updated_at' => now(),
-            ]);
+                'created_at' => $now,
+                'updated_at' => $now,
+            ];
             $ada[$lower] = true;
             $insert++;
         }
         fclose($fh);
+
+        if (! empty($batch)) {
+            DB::transaction(function () use ($batch) {
+                foreach (array_chunk($batch, 200) as $chunk) {
+                    DB::table('bahan')->insert($chunk);
+                }
+            });
+        }
 
         DB::table('sumber_data')->updateOrInsert(['kode' => 'TKPI'], [
             'nama' => 'Tabel Komposisi Pangan Indonesia (TKPI)',

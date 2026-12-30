@@ -144,8 +144,8 @@
   </form>
 </div>
 
-{{-- Tutup Deviasi Terbuka (Lintas Tanggal) --}}
-@if($boleh('haccp.tulis'))
+{{-- Tutup Deviasi Terbuka (Lintas Tanggal — Khusus Admin, Ahli Gizi & Pengawas HACCP) --}}
+@if(in_array(auth()->user()?->peran, ['admin', 'gizi', 'pengawas'], true))
 <div class="card" style="margin-bottom:14px">
   <div class="card-head">
     <div><h3>Tutup Deviasi Terbuka</h3><div class="sub">{{ $dev->count() }} deviasi terbuka (lintas tanggal) · tutup dengan mencatat tindakan korektif</div></div>

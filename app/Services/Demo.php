@@ -13,10 +13,10 @@ use Illuminate\Support\Facades\Schema;
  * Demo — pengelola mode demo aplikasi Menu MBG.
  *
  * Saat APP_DEMO=true:
- * - Data inputan pengunjung di-reset otomatis kembali ke setelan awal setiap 24 jam
- *   (melalui Laravel Scheduler harian + fallback lazy reset di middleware DemoGuard).
- * - Akun demo bawaan dilindungi agar pengunjung tidak bisa mengubah sandi/menonaktifkannya.
- * - Inputan dibatasi kuota wajar dan unggah logo diblokir untuk mencegah penyalahgunaan.
+ * - Data inputan pengunjung di-reset otomatis kembali ke setelan awal setiap 1 siklus (default 10 hari)
+ *   melalui Laravel Scheduler + fallback lazy reset dengan file lock di middleware DemoGuard.
+ * - Akun demo bawaan, KOP/identitas SPPG, mode regulasi, dan data seed dilindungi dari vandalisme.
+ * - Inputan dibatasi kuota wajar dan unggah file ke disk diblokir untuk mencegah penyalahgunaan penyimpanan.
  */
 class Demo
 {
@@ -29,15 +29,43 @@ class Demo
         'akuntan' => ['email' => 'akuntan@wareg.id', 'nama' => 'Akuntan', 'desc' => 'Setujui/tolak PO, pantau pagu 2 tingkat & SPJ Banper 3 komponen, serta Audit Log.'],
     ];
 
-    /** Batas maksimal jumlah baris tabel selama 1 siklus demo 24 jam. */
+    /** Rute yang diblokir penuh pada mode demo untuk mencegah vandalisme, penghapusan data seed, & penyalahgunaan. */
+    public const BLOCKED_ROUTES = [
+        'pengaturan.logo' => 'Unggah logo dinonaktifkan pada mode demo.',
+        'pengaturan.update' => 'Identitas KOP & profil SPPG dikunci pada mode demo agar tampilan demo tetap rapi untuk semua pengunjung.',
+        'pengaturan.regulasi' => 'Pengaturan mode regulasi dikunci pada BGN 2026 selama mode demo publik.',
+        'pengguna.store' => 'Penambahan akun pengguna baru dinonaktifkan pada mode demo (gunakan 5 akun peran yang tersedia).',
+        'harga.acuan.tarik' => 'Penarikan harga pasar eksternal dinonaktifkan pada mode demo.',
+        'laporan.riwayat.clear' => 'Penghapusan riwayat unduhan dinonaktifkan pada mode demo.',
+        'menu.delete' => 'Penghapusan data contoh dinonaktifkan pada mode demo.',
+        'menu-bahan.delete' => 'Penghapusan bahan menu contoh dinonaktifkan pada mode demo.',
+        'penerima-kat.delete' => 'Penghapusan data penerima contoh dinonaktifkan pada mode demo.',
+        'bahan.delete' => 'Penghapusan master bahan dinonaktifkan pada mode demo.',
+        'kategori.delete' => 'Penghapusan master kategori dinonaktifkan pada mode demo.',
+        'alergen.delete' => 'Penghapusan master alergen dinonaktifkan pada mode demo.',
+        'haccp.gh.delete' => 'Penghapusan jadwal Golden Hour contoh dinonaktifkan pada mode demo.',
+        'haccp.suhu.delete' => 'Penghapusan log suhu contoh dinonaktifkan pada mode demo.',
+        'haccp.ruang.delete' => 'Penghapusan log suhu ruang contoh dinonaktifkan pada mode demo.',
+        'haccp.template.toggle' => 'Nonaktifkan template checklist SOP dikunci pada mode demo.',
+    ];
+
+    /** Batas maksimal jumlah baris tabel selama 1 siklus demo (default 10 hari). */
     public const LIMITS = [
         'bahan.store' => ['table' => 'bahan', 'max' => 1100, 'label' => 'bahan'],
+        'menu.store' => ['table' => 'menu_hari', 'max' => 30, 'label' => 'menu harian'],
+        'menu-bahan.store' => ['table' => 'menu_bahan', 'max' => 260, 'label' => 'komposisi bahan menu'],
+        'menu-tambahan.store' => ['table' => 'menu_tambahan', 'max' => 80, 'label' => 'tambahan menu 3B'],
+        'penerima.store' => ['table' => 'lokasi', 'max' => 25, 'label' => 'lokasi penerima'],
+        'penerima-kat.store' => ['table' => 'penerima_kategori', 'max' => 60, 'label' => 'penerima per kategori'],
         'pengguna.store' => ['table' => 'users', 'max' => 15, 'label' => 'pengguna'],
         'po.store' => ['table' => 'po', 'max' => 30, 'label' => 'purchase order'],
         'po.manual' => ['table' => 'po', 'max' => 30, 'label' => 'purchase order'],
-        'haccp.store' => ['table' => 'haccp_log', 'max' => 60, 'label' => 'catatan HACCP'],
+        'haccp.store' => ['table' => 'haccp_log', 'max' => 120, 'label' => 'catatan HACCP'],
+        'haccp.checklist.batch' => ['table' => 'haccp_log', 'max' => 120, 'label' => 'checklist HACCP'],
+        'haccp.catatan.store' => ['table' => 'haccp_catatan_harian', 'max' => 40, 'label' => 'catatan lapangan'],
         'sisa.store' => ['table' => 'sisa_makanan', 'max' => 60, 'label' => 'catatan sisa makanan'],
         'pm.store' => ['table' => 'pm_alergi', 'max' => 40, 'label' => 'PM alergi'],
+        'alergi.pengganti' => ['table' => 'pengganti_alergi', 'max' => 80, 'label' => 'menu pengganti alergi'],
         'kategori.store' => ['table' => 'kategori', 'max' => 25, 'label' => 'kategori'],
         'alergen.store' => ['table' => 'alergen', 'max' => 25, 'label' => 'alergen'],
         'stok.mutasi' => ['table' => 'stok_mutasi', 'max' => 60, 'label' => 'mutasi stok'],
@@ -168,25 +196,35 @@ class Demo
         }
     }
 
-    /** Kembalikan seluruh database demo ke kondisi awal (migrate:fresh + seed + TKPI + harga). */
+    /** Kembalikan seluruh database demo ke kondisi awal (file-lock agar aman saat migrate:fresh). */
     public static function resetNow(): bool
     {
-        $lock = Cache::lock('mbg.demo_reset_lock', 180);
+        // Gunakan file lock (bukan DB lock) agar tidak ikut terhapus ketika migrate:fresh berjalan.
+        $lock = Cache::store('file')->lock('mbg.demo_reset_lock', 180);
         if (! $lock->get()) {
             return false;
         }
 
         try {
+            @set_time_limit(180);
+            @ignore_user_abort(true);
+
             Artisan::call('migrate:fresh', ['--seed' => true, '--force' => true]);
             Artisan::call('mbg:import-tkpi');
             Artisan::call('mbg:isi-harga');
+            if (class_exists(\Database\Seeders\AlergenBahanSeeder::class)) {
+                Artisan::call('db:seed', ['--class' => 'AlergenBahanSeeder', '--force' => true]);
+            }
 
-            // Hapus unggahan logo & foto bukti suhu sementara dari sesi demo agar kembali bersih.
+            // Hapus unggahan sementara & sisa berkas temp ekspor dari sesi demo agar disk bersih.
             foreach (['logo', 'haccp-foto'] as $subDir) {
                 $dir = storage_path('app/public/'.$subDir);
                 if (is_dir($dir)) {
                     File::cleanDirectory($dir);
                 }
+            }
+            foreach (glob(storage_path('app/exp_*.xlsx')) ?: [] as $orphan) {
+                @unlink($orphan);
             }
 
             self::markResetNow();
@@ -199,14 +237,14 @@ class Demo
         }
     }
 
-    /** Cek kuota inputan untuk sebuah route tulis di mode demo; null bila aman. */
+    /** Cek rute terblokir & kuota inputan untuk sebuah route tulis di mode demo; null bila aman. */
     public static function checkQuota(?string $routeName): ?string
     {
         if (! $routeName) {
             return null;
         }
-        if ($routeName === 'pengaturan.logo') {
-            return 'Unggah logo dinonaktifkan pada mode demo. Data demo juga akan di-reset otomatis setiap '.self::resetIntervalLabel().'.';
+        if (isset(self::BLOCKED_ROUTES[$routeName])) {
+            return self::BLOCKED_ROUTES[$routeName].' Data demo akan di-reset otomatis setiap '.self::resetIntervalLabel().'.';
         }
         if (! isset(self::LIMITS[$routeName])) {
             return null;

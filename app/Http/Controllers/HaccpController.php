@@ -45,9 +45,12 @@ class HaccpController extends Controller
         }
     }
 
-    /** Simpan foto bukti termometer/organoleptik ke disk publik (maks 2 MB). */
+    /** Simpan foto bukti termometer/organoleptik ke disk publik (maks 2 MB; dinonaktifkan penyimpanan disk di mode demo). */
     private function simpanFoto(Request $r, string $field, string $prefix = 'suhu'): ?string
     {
+        if (\App\Services\Demo::enabled()) {
+            return null;
+        }
         if (! $r->hasFile($field)) {
             return null;
         }
@@ -55,13 +58,27 @@ class HaccpController extends Controller
         if (! $file || ! $file->isValid()) {
             return null;
         }
-        $ext = strtolower($file->getClientOriginalExtension() ?: 'jpg');
+        // Ambil ekstensi dari MIME asli berkas agar tidak terjadi ketidaksesuaian tipe file.
+        $ext = strtolower((string) ($file->extension() ?: $file->getClientOriginalExtension() ?: 'jpg'));
         if (! in_array($ext, ['jpg', 'jpeg', 'png', 'webp'], true)) {
-            $ext = 'jpg';
+            return null;
         }
         $name = $prefix.'_'.now()->format('Ymd_His').'_'.bin2hex(random_bytes(3)).'.'.$ext;
 
         return $file->storeAs('haccp-foto', $name, 'public');
+    }
+
+    /** Pastikan petugas dapur hanya dapat menghapus catatannya sendiri pada hari yang sama. */
+    private function assertCanDelete(?object $row): void
+    {
+        abort_if(! $row, 404);
+        $user = auth()->user();
+        if ($user && in_array($user->peran, ['admin', 'gizi', 'pengawas'], true)) {
+            return;
+        }
+        $isOwner = $user && isset($row->user_id) && (int) $row->user_id === (int) $user->id;
+        $isToday = isset($row->tanggal) && (string) $row->tanggal === now()->toDateString();
+        abort_unless($isOwner && $isToday, 403, 'Hanya Admin, Ahli Gizi, atau Pengawas HACCP yang dapat menghapus catatan ini.');
     }
 
     /** Halaman utama /haccp dengan 6 tab ringan (query hanya dijalankan untuk tab aktif). */
@@ -69,7 +86,7 @@ class HaccpController extends Controller
     {
         $tabs = ['checklist', 'golden', 'suhu', 'ruang', 'kalibrasi', 'rencana'];
         $tab = in_array($r->tab, $tabs, true) ? $r->tab : 'checklist';
-        $tanggal = $r->filled('tanggal') ? (string) $r->tanggal : now()->toDateString();
+        $tanggal = SuhuHaccp::safeDate($r->input('tanggal'));
         $rentang = in_array($r->rentang, ['hari', '14', '30', 'semua'], true) ? $r->rentang : 'hari';
         $modeBaru = Regulasi::isBaru();
         $slhs = $modeBaru ? Regulasi::statusSlhs() : null;
@@ -138,8 +155,8 @@ class HaccpController extends Controller
             $data['hariSiklus'] = max(1, min($data['siklus']->jumlah_hari, (int) ($r->hari ?: 1)));
         } elseif ($tab === 'ruang') {
             $jenis = array_key_exists((string) $r->jenis, SuhuHaccp::RUANG_RULES) ? (string) $r->jenis : 'freezer';
-            $dari = $r->filled('dari') ? (string) $r->dari : now()->subDays(13)->toDateString();
-            $sampai = $r->filled('sampai') ? (string) $r->sampai : now()->toDateString();
+            $dari = SuhuHaccp::safeDate($r->input('dari'), now()->subDays(13)->toDateString());
+            $sampai = SuhuHaccp::safeDate($r->input('sampai'), now()->toDateString());
             $data['jenisRuang'] = $jenis;
             $data['dari'] = $dari;
             $data['sampai'] = $sampai;
@@ -158,8 +175,8 @@ class HaccpController extends Controller
         } elseif ($tab === 'rencana') {
             $data['rencana'] = SuhuHaccp::dataRencanaHaccp(
                 $data['siklus']->id,
-                $r->filled('dari') ? (string) $r->dari : null,
-                $r->filled('sampai') ? (string) $r->sampai : null
+                $r->filled('dari') ? SuhuHaccp::safeDate($r->input('dari')) : null,
+                $r->filled('sampai') ? SuhuHaccp::safeDate($r->input('sampai')) : null
             );
         }
 
@@ -182,7 +199,7 @@ class HaccpController extends Controller
             'rutes.*.lokasi_id' => 'nullable|integer',
             'rutes.*.nama_kpm' => 'required|string|max:120',
             'rutes.*.jumlah_porsi' => 'nullable|integer|min:0|max:50000',
-            'rutes.*.jam_konsumsi' => ['required', 'regex:/^\d{1,2}:\d{2}$/'],
+            'rutes.*.jam_konsumsi' => ['required', 'regex:/^([01]?\d|2[0-3]):[0-5]\d$/'],
         ]);
 
         $calc = GoldenHour::hitung(
@@ -237,6 +254,8 @@ class HaccpController extends Controller
     /** Hapus jadwal Golden Hour. */
     public function deleteGoldenHour(int $id)
     {
+        $row = DB::table('golden_hour_batch')->find($id);
+        $this->assertCanDelete($row);
         DB::table('golden_hour_batch')->where('id', $id)->delete();
 
         return redirect('/haccp?tab=golden')->with('ok', 'Jadwal Golden Hour dihapus.');
@@ -275,24 +294,24 @@ class HaccpController extends Controller
             'tahap' => 'required|in:masak,pendinginan,pemorsian',
             'kategori_menu' => 'required|string|max:40',
             'nama_menu' => 'required|string|max:140',
-            'waktu_mulai' => ['nullable', 'regex:/^\d{1,2}:\d{2}$/'],
-            'waktu_selesai' => ['nullable', 'regex:/^\d{1,2}:\d{2}$/'],
+            'waktu_mulai' => ['nullable', 'regex:/^([01]?\d|2[0-3]):[0-5]\d$/'],
+            'waktu_selesai' => ['nullable', 'regex:/^([01]?\d|2[0-3]):[0-5]\d$/'],
             'suhu_ruang' => 'nullable|numeric|min:-50|max:80',
-            'u1_waktu' => ['nullable', 'regex:/^\d{1,2}:\d{2}$/'],
+            'u1_waktu' => ['nullable', 'regex:/^([01]?\d|2[0-3]):[0-5]\d$/'],
             'u1_t1' => 'nullable|numeric|min:-50|max:200',
             'u1_t2' => 'nullable|numeric|min:-50|max:200',
             'u1_t3' => 'nullable|numeric|min:-50|max:200',
-            'u1_foto' => 'nullable|image|max:2048',
-            'u2_waktu' => ['nullable', 'regex:/^\d{1,2}:\d{2}$/'],
+            'u1_foto' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
+            'u2_waktu' => ['nullable', 'regex:/^([01]?\d|2[0-3]):[0-5]\d$/'],
             'u2_t1' => 'nullable|numeric|min:-50|max:200',
             'u2_t2' => 'nullable|numeric|min:-50|max:200',
             'u2_t3' => 'nullable|numeric|min:-50|max:200',
-            'u2_foto' => 'nullable|image|max:2048',
-            'u3_waktu' => ['nullable', 'regex:/^\d{1,2}:\d{2}$/'],
+            'u2_foto' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
+            'u3_waktu' => ['nullable', 'regex:/^([01]?\d|2[0-3]):[0-5]\d$/'],
             'u3_t1' => 'nullable|numeric|min:-50|max:200',
             'u3_t2' => 'nullable|numeric|min:-50|max:200',
             'u3_t3' => 'nullable|numeric|min:-50|max:200',
-            'u3_foto' => 'nullable|image|max:2048',
+            'u3_foto' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
             'catatan' => 'nullable|string|max:500',
         ]);
 
@@ -351,16 +370,16 @@ class HaccpController extends Controller
     public function deleteSuhuMakanan(Request $r, int $id)
     {
         $row = DB::table('suhu_makanan_log')->find($id);
-        if ($row) {
-            foreach (['u1_foto', 'u2_foto', 'u3_foto'] as $f) {
-                if (! empty($row->$f)) {
-                    Storage::disk('public')->delete($row->$f);
-                }
+        $this->assertCanDelete($row);
+        foreach (['u1_foto', 'u2_foto', 'u3_foto'] as $f) {
+            if (! empty($row->$f)) {
+                Storage::disk('public')->delete($row->$f);
             }
-            DB::table('suhu_makanan_log')->where('id', $id)->delete();
         }
+        DB::table('suhu_makanan_log')->where('id', $id)->delete();
+        $tgl = SuhuHaccp::safeDate($r->input('tanggal'), (string) ($row->tanggal ?? now()->toDateString()));
 
-        return redirect('/haccp?tab=suhu&tanggal='.($r->tanggal ?: now()->toDateString()))->with('ok', 'Catatan suhu makanan dihapus.');
+        return redirect('/haccp?tab=suhu&tanggal='.$tgl)->with('ok', 'Catatan suhu makanan dihapus.');
     }
 
     /** Simpan catatan distribusi & suhu tiba di sekolah (Tabel I.d Pilot Project BGN). */
@@ -372,10 +391,10 @@ class HaccpController extends Controller
             'tanggal' => 'required|date',
             'lokasi_id' => 'nullable|integer',
             'nama_sekolah' => 'required|string|max:140',
-            'waktu_berangkat' => ['nullable', 'regex:/^\d{1,2}:\d{2}$/'],
-            'waktu_tiba' => ['nullable', 'regex:/^\d{1,2}:\d{2}$/'],
+            'waktu_berangkat' => ['nullable', 'regex:/^([01]?\d|2[0-3]):[0-5]\d$/'],
+            'waktu_tiba' => ['nullable', 'regex:/^([01]?\d|2[0-3]):[0-5]\d$/'],
             'suhu_tiba' => 'nullable|numeric|min:-50|max:150',
-            'foto' => 'nullable|image|max:2048',
+            'foto' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
             'catatan' => 'nullable|string|max:500',
         ]);
 
@@ -436,10 +455,10 @@ class HaccpController extends Controller
             'jenis_ruang' => 'required|in:freezer,chiller,gudang_kering,ruang_pendingin',
             'nama_unit' => 'required|string|max:80',
             'sesi' => 'required|in:1,2',
-            'jam' => ['nullable', 'regex:/^\d{1,2}:\d{2}$/'],
+            'jam' => ['nullable', 'regex:/^([01]?\d|2[0-3]):[0-5]\d$/'],
             'suhu' => 'nullable|numeric|min:-50|max:80',
             'libur' => 'nullable|boolean',
-            'foto' => 'nullable|image|max:2048',
+            'foto' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
             'catatan' => 'nullable|string|max:400',
         ]);
 
@@ -491,14 +510,14 @@ class HaccpController extends Controller
     public function deleteSuhuRuang(Request $r, int $id)
     {
         $row = DB::table('suhu_ruang_log')->find($id);
-        if ($row) {
-            if (! empty($row->foto)) {
-                Storage::disk('public')->delete($row->foto);
-            }
-            DB::table('suhu_ruang_log')->where('id', $id)->delete();
+        $this->assertCanDelete($row);
+        if (! empty($row->foto)) {
+            Storage::disk('public')->delete($row->foto);
         }
+        DB::table('suhu_ruang_log')->where('id', $id)->delete();
+        $jenis = array_key_exists((string) $r->jenis, SuhuHaccp::RUANG_RULES) ? (string) $r->jenis : 'freezer';
 
-        return redirect('/haccp?tab=ruang&jenis='.($r->jenis ?: 'freezer'))->with('ok', 'Log suhu ruang dihapus.');
+        return redirect('/haccp?tab=ruang&jenis='.$jenis)->with('ok', 'Log suhu ruang dihapus.');
     }
 
     /** Simpan kalibrasi alat ukur (Termometer Ice Point 0 °C & Timbangan, SOP #21). */
@@ -508,7 +527,7 @@ class HaccpController extends Controller
 
         $data = $r->validate([
             'tanggal' => 'required|date',
-            'waktu' => ['nullable', 'regex:/^\d{1,2}:\d{2}$/'],
+            'waktu' => ['nullable', 'regex:/^([01]?\d|2[0-3]):[0-5]\d$/'],
             'jenis_alat' => 'required|in:termometer,timbangan_digital,timbangan_duduk',
             'nama_merek' => 'required|string|max:120',
             'kapasitas' => 'nullable|string|max:40',
@@ -554,7 +573,7 @@ class HaccpController extends Controller
             'nama_makanan' => 'required|string|max:140',
             'berat_gram' => 'required|integer|min:50|max:2000',
             'suhu_simpan' => 'required|numeric|min:-50|max:50',
-            'foto' => 'nullable|image|max:2048',
+            'foto' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
             'catatan' => 'nullable|string|max:400',
         ]);
 
@@ -601,7 +620,7 @@ class HaccpController extends Controller
             'skor_aroma' => 'required|integer|min:1|max:5',
             'skor_rasa' => 'required|integer|min:1|max:5',
             'skor_tekstur' => 'required|integer|min:1|max:5',
-            'foto' => 'nullable|image|max:2048',
+            'foto' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
             'keterangan' => 'nullable|string|max:400',
         ]);
 
@@ -637,10 +656,14 @@ class HaccpController extends Controller
         $data = $r->validate([
             'periode_dari' => 'required|date',
             'periode_sampai' => 'required|date',
-            'tim_nama' => 'nullable|array',
-            'tim_jabatan' => 'nullable|array',
-            'tim_tugas' => 'nullable|array',
-            'tim_pelatihan' => 'nullable|array',
+            'tim_nama' => 'nullable|array|max:20',
+            'tim_nama.*' => 'nullable|string|max:120',
+            'tim_jabatan' => 'nullable|array|max:20',
+            'tim_jabatan.*' => 'nullable|string|max:120',
+            'tim_tugas' => 'nullable|array|max:20',
+            'tim_tugas.*' => 'nullable|string|max:200',
+            'tim_pelatihan' => 'nullable|array|max:20',
+            'tim_pelatihan.*' => 'nullable|string|max:160',
             'diagram_dikonfirmasi_tgl' => 'nullable|date',
             'diagram_dikonfirmasi_oleh' => 'nullable|string|max:100',
             'diagram_temuan' => 'nullable|string|max:500',
