@@ -78,8 +78,12 @@ Route::middleware(['auth', 'aktif'])->group(function () {
     Route::get('/export/stok.xlsx', [ExportController::class, 'stokXlsx'])->name('export.stok.xlsx');
     Route::get('/export/sisa.pdf', [ExportController::class, 'sisaPdf'])->name('export.sisa.pdf');
     Route::get('/export/sisa.xlsx', [ExportController::class, 'sisaXlsx'])->name('export.sisa.xlsx');
-    Route::get('/export/harian-sppg.pdf', [ExportController::class, 'harianSppgPdf'])->name('export.harian-sppg.pdf');
-    Route::get('/export/bast.pdf', [ExportController::class, 'bastPdf'])->name('export.bast.pdf');
+
+    // Ekspor paket format BGN resmi (Harian SPPG & BAST) — terbuka pada paket Pro & Custom (serta mode Demo).
+    Route::middleware('paket:laporan_bgn_resmi')->group(function () {
+        Route::get('/export/harian-sppg.pdf', [ExportController::class, 'harianSppgPdf'])->name('export.harian-sppg.pdf');
+        Route::get('/export/bast.pdf', [ExportController::class, 'bastPdf'])->name('export.bast.pdf');
+    });
 
     // Ekspor sensitif kesehatan/alergi & HACCP — bukan peran akuntan.
     Route::middleware('peran:admin,gizi,dapur,pengawas')->group(function () {
@@ -90,18 +94,20 @@ Route::middleware(['auth', 'aktif'])->group(function () {
         Route::get('/export/suhu-harian.pdf', [HaccpExportController::class, 'suhuHarianPdf'])->name('export.suhu-harian.pdf');
         Route::get('/export/suhu-ruang.pdf', [HaccpExportController::class, 'suhuRuangPdf'])->name('export.suhu-ruang.pdf');
         Route::get('/export/penerimaan-bahan.pdf', [HaccpExportController::class, 'penerimaanBahanPdf'])->name('export.penerimaan-bahan.pdf');
-        Route::get('/export/rencana-haccp.pdf', [HaccpExportController::class, 'rencanaHaccpPdf'])->name('export.rencana-haccp.pdf');
+        Route::get('/export/rencana-haccp.pdf', [HaccpExportController::class, 'rencanaHaccpPdf'])
+            ->middleware('paket:laporan_bgn_resmi')
+            ->name('export.rencana-haccp.pdf');
     });
 
-    // Ekspor SPJ Keuangan Banper — khusus Admin & Akuntan.
-    Route::middleware('peran:admin,akuntan')->group(function () {
+    // Ekspor SPJ Keuangan Banper — khusus Admin & Akuntan (paket Pro & Custom).
+    Route::middleware(['peran:admin,akuntan', 'paket:laporan_bgn_resmi'])->group(function () {
         Route::get('/export/spj-keuangan.pdf', [ExportController::class, 'spjKeuanganPdf'])->name('export.spj.pdf');
         Route::get('/export/spj-keuangan.xlsx', [ExportController::class, 'spjKeuanganXlsx'])->name('export.spj.xlsx');
     });
 
-    // Ekspor Laporan Pelaksanaan SPPG (Lampiran XVI, memuat daftar tim SPPG) — Admin, Gizi & Akuntan.
+    // Ekspor Laporan Pelaksanaan SPPG (Lampiran XVI, memuat daftar tim SPPG) — Admin, Gizi & Akuntan (paket Pro & Custom).
     Route::get('/export/pelaksanaan-sppg.pdf', [ExportController::class, 'pelaksanaanSppgPdf'])
-        ->middleware('peran:admin,gizi,akuntan')
+        ->middleware(['peran:admin,gizi,akuntan', 'paket:laporan_bgn_resmi'])
         ->name('export.pelaksanaan.pdf');
 
     // Buat menu & kelola perhitungan gizi (TKPI, kategori AKG, alergen, siklus) — khusus Ahli Gizi (dinonaktifkan untuk Admin).
@@ -190,7 +196,9 @@ Route::middleware(['auth', 'aktif'])->group(function () {
     });
 
     Route::middleware('peran:admin')->group(function () {
-        Route::post('/pengaturan/regulasi', [ActionController::class, 'updateRegulasi'])->name('pengaturan.regulasi');
+        Route::post('/pengaturan/regulasi', [ActionController::class, 'updateRegulasi'])
+            ->middleware('paket:regulasi_toggle')
+            ->name('pengaturan.regulasi');
         Route::post('/pengguna', [ActionController::class, 'storeUser'])->name('pengguna.store');
         Route::post('/pengguna/{id}', [ActionController::class, 'updateUser'])->name('pengguna.update');
         Route::post('/pengguna/{id}/toggle', [ActionController::class, 'toggleUser'])->name('pengguna.toggle');

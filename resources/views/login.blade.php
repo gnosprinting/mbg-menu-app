@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Masuk · Menu MBG</title>
+<title>Masuk · {{ \App\Services\Plan::brandName() }}</title>
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <link rel="stylesheet" href="/vendor/fontawesome/css/all.min.css">
 <link rel="stylesheet" href="/css/ui.css?v=14">
@@ -38,6 +38,8 @@
   @php
     $logo = null;
     $sppgNama = 'SPPG';
+    $brandName = \App\Services\Plan::brandName();
+    $showLandingLink = \App\Services\Demo::enabled() || (bool) config('demo.show_landing', false);
     try {
       $logo = DB::table('pengaturan')->where('kunci', 'logo')->value('nilai');
       $sppgNama = DB::table('pengaturan')->where('kunci', 'sppg_nama')->value('nilai') ?: 'SPPG';
@@ -48,15 +50,21 @@
       @if($logo)
         <img src="{{ Storage::url($logo) }}" alt="Logo" style="width:48px;height:48px;border-radius:14px;object-fit:cover;background:rgba(255,255,255,.18)">
       @else
-        <div class="logo">M</div>
+        <div class="logo">{{ mb_strtoupper(mb_substr($brandName, 0, 1)) }}</div>
       @endif
-      <h1>Menu MBG</h1>
-      <p>Perencanaan menu, capaian gizi, kebutuhan bahan, deteksi alergi, dan stok dalam satu alur kerja {{ $sppgNama }}.</p>
+      <h1>{{ $brandName }}</h1>
+      <p>Perencanaan menu, capaian gizi, kebutuhan bahan, deteksi alergi, keamanan pangan HACCP, dan stok dalam satu alur kerja {{ $sppgNama }}.</p>
       <div class="badges"><span>TKPI 2018</span><span>AKG 2019</span><span>DBMP ed. 5</span><span>Siklus 5/10 · 6/12</span></div>
     </div>
     <div class="right">
       <h2>Masuk</h2>
-      <p class="sub">Gunakan akun SPPG Anda atau <a href="/home" style="color:#5B3BE8;font-weight:600;text-decoration:none">lihat halaman beranda &amp; penawaran</a>.</p>
+      <p class="sub">
+        @if($showLandingLink && ! \App\Services\Plan::isWhiteLabel())
+          Gunakan akun SPPG Anda atau <a href="/home" style="color:#5B3BE8;font-weight:600;text-decoration:none">lihat halaman beranda &amp; penawaran</a>.
+        @else
+          Masuk menggunakan akun resmi {{ $sppgNama }}.
+        @endif
+      </p>
 
       @if($errors->any())
         <div class="alert bad">⚠ {{ $errors->first() }}</div>

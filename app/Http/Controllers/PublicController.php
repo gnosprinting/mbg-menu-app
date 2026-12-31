@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\User;
 use App\Services\Demo;
+use App\Services\Plan;
 use App\Services\Regulasi;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -15,11 +16,15 @@ use Illuminate\Support\Facades\Schema;
  */
 class PublicController extends Controller
 {
-    /** Root URL: tamu melihat halaman Home/Penawaran; pengguna login langsung ke Beranda. */
+    /** Root URL: pengguna login langsung ke Beranda; server klien produksi langsung ke /login; server demo/landing menampilkan Home. */
     public function root(Request $r)
     {
         if (Auth::check()) {
             return app(PageController::class)->beranda($r);
+        }
+
+        if (! Demo::enabled() && ! config('demo.show_landing', false)) {
+            return redirect('/login');
         }
 
         return $this->home();
@@ -28,6 +33,9 @@ class PublicController extends Controller
     /** Halaman Home publik: penjelasan aplikasi, fitur BGN 2026, penawaran paket, & link demo. */
     public function home()
     {
+        if (Plan::isWhiteLabel() && ! Demo::enabled()) {
+            return redirect('/login');
+        }
         $demoAktif = Demo::enabled();
         $resetHours = Demo::resetHours();
         $resetLabel = Demo::resetIntervalLabel();
@@ -64,6 +72,9 @@ class PublicController extends Controller
     /** Halaman pemilih peran Demo Interaktif dengan informasi reset otomatis 1 siklus (10 hari). */
     public function demo()
     {
+        if (Plan::isWhiteLabel() && ! Demo::enabled()) {
+            return redirect('/login');
+        }
         $demoAktif = Demo::enabled();
         $resetHours = Demo::resetHours();
         $resetLabel = Demo::resetIntervalLabel();

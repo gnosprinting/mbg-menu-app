@@ -5,6 +5,7 @@
 <div class="page-top">
   <div><h1>Pengaturan</h1><p>Mode regulasi BGN · identitas SPPG · logo · ambang perhitungan · lokasi</p></div>
   <div class="actions">
+    <span class="chip violet">{{ \App\Services\Plan::label() }}</span>
     <span class="chip {{ ($regulasi['mode_regulasi'] ?? 'baru_2026') === 'baru_2026' ? 'green' : 'orange' }}">
       {{ ($regulasi['mode_regulasi'] ?? 'baru_2026') === 'baru_2026' ? 'Mode: Peraturan Baru BGN 2026' : 'Mode: Standar Lama' }}
     </span>
@@ -13,6 +14,7 @@
 
 @php
   $isAdmin = (auth()->user()->peran ?? '') === 'admin';
+  $bolehToggleRegulasi = \App\Services\Plan::allows('regulasi_toggle');
   $reg = $regulasi ?? \App\Services\Regulasi::config();
   $slhsInfo = $slhs ?? \App\Services\Regulasi::statusSlhs();
 @endphp
@@ -28,7 +30,7 @@
     </div>
   </div>
 
-  @if($isAdmin)
+  @if($isAdmin && $bolehToggleRegulasi)
     <form method="post" action="/pengaturan/regulasi">
       @csrf
       <div class="grid g-2" style="margin-bottom:12px">
@@ -68,6 +70,11 @@
         <span class="muted" style="font-size:11.2px">Perubahan langsung diterapkan ke Beranda, Kebutuhan Bahan, Komposisi, HACCP, dan seluruh format Laporan.</span>
       </div>
     </form>
+  @elseif($isAdmin && ! $bolehToggleRegulasi)
+    <div class="alert info" style="margin-bottom:0">
+      Mode aktif saat ini: <b>{{ $reg['mode_regulasi'] === 'baru_2026' ? 'Peraturan Baru BGN 2026' : 'Mode Lama (Standar Awal)' }}</b>.
+      Saklar beralih Mode Regulasi BGN 2026 / Lama &amp; penyesuaian parameter Banper tersedia pada paket <b>Langganan SPPG Pro</b> atau <b>Yayasan / Custom Domain</b>.
+    </div>
   @else
     <div class="alert info" style="margin-bottom:0">
       Mode aktif saat ini: <b>{{ $reg['mode_regulasi'] === 'baru_2026' ? 'Peraturan Baru BGN 2026' : 'Mode Lama (Standar Awal)' }}</b>.

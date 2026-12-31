@@ -57,7 +57,9 @@
     <a class="btn ghost sm" href="/export/penerimaan-bahan.pdf"><i class="fa-solid fa-truck-ramp-box"></i> PDF Penerimaan M1</a>
     <a class="btn ghost sm" href="/export/suhu-harian.pdf?tanggal={{ $tanggal }}&foto=1"><i class="fa-solid fa-file-pdf"></i> PDF Suhu Harian</a>
     <a class="btn ghost sm" href="/export/suhu-ruang.pdf"><i class="fa-solid fa-snowflake"></i> PDF Suhu Ruang</a>
-    <a class="btn sm" href="/export/rencana-haccp.pdf"><i class="fa-solid fa-file-contract"></i> PDF Rencana HACCP</a>
+    @if(\App\Services\Plan::allows('laporan_bgn_resmi'))
+      <a class="btn sm" href="/export/rencana-haccp.pdf"><i class="fa-solid fa-file-contract"></i> PDF Rencana HACCP</a>
+    @endif
   </div>
 </div>
 

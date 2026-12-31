@@ -13,6 +13,7 @@
   $bolehSpj = in_array($peranAktif, ['admin', 'akuntan'], true);
   $bolehLampiran = in_array($peranAktif, ['admin', 'gizi', 'akuntan'], true);
   $bolehKlinis = in_array($peranAktif, ['admin', 'gizi', 'dapur', 'pengawas'], true);
+  $bolehLaporanBgnResmi = \App\Services\Plan::allows('laporan_bgn_resmi');
 @endphp
 
 <div class="page-top">
@@ -57,28 +58,38 @@
       <div class="card-head"><div><h3>Laporan Harian Operasional SPPG</h3><div class="sub">Menu, gizi + GGL, tahapan HACCP, &amp; estimasi keuangan harian</div></div></div>
       <p class="card-desc">Format harian Ahli Gizi / Dapur untuk arsip SIPGN: 5 komponen menu, nilai gizi ({{ $kat->kode }}), status HACCP hari ini, dan 3 komponen plafon harian.</p>
       <div style="display:flex;gap:8px;margin-top:12px">
-        <a class="btn sm" href="/export/harian-sppg.pdf?{{ $qMenu }}"><i class="fa-solid fa-file-pdf"></i> Unduh PDF</a>
+        @if($bolehLaporanBgnResmi)
+          <a class="btn sm" href="/export/harian-sppg.pdf?{{ $qMenu }}"><i class="fa-solid fa-file-pdf"></i> Unduh PDF</a>
+        @else
+          <span class="chip orange">Tersedia di Paket SPPG Pro / Custom</span>
+        @endif
       </div>
     </div>
 
     <div class="card" style="box-shadow:none">
       <div class="card-head"><div><h3>Berita Acara Serah Terima (BAST) MBG</h3><div class="sub">Bukti serah terima paket makanan SPPG → Sekolah / Posyandu</div></div></div>
       <p class="card-desc">Rekap penerima manfaat &amp; porsi tersalurkan hari {{ $hari }}, keterangan kondisi segel, serta blok tanda tangan Pihak I, Pihak II, dan Kepala Sekolah.</p>
-      <form method="get" action="/export/bast.pdf" style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;align-items:center">
-        <input type="hidden" name="hari" value="{{ $hari }}">
-        <select name="lokasi" aria-label="Pilih lokasi BAST" style="border:1px solid var(--line);border-radius:10px;padding:6px 10px;font:inherit;font-size:11.5px;flex:1;min-width:150px">
-          <option value="">Semua lokasi aktif</option>
-          @foreach(($lokasi ?? collect()) as $l)<option value="{{ $l->id }}">{{ $l->nama }}</option>@endforeach
-        </select>
-        <button class="btn sm" type="submit"><i class="fa-solid fa-file-pdf"></i> BAST PDF</button>
-      </form>
+      @if($bolehLaporanBgnResmi)
+        <form method="get" action="/export/bast.pdf" style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;align-items:center">
+          <input type="hidden" name="hari" value="{{ $hari }}">
+          <select name="lokasi" aria-label="Pilih lokasi BAST" style="border:1px solid var(--line);border-radius:10px;padding:6px 10px;font:inherit;font-size:11.5px;flex:1;min-width:150px">
+            <option value="">Semua lokasi aktif</option>
+            @foreach(($lokasi ?? collect()) as $l)<option value="{{ $l->id }}">{{ $l->nama }}</option>@endforeach
+          </select>
+          <button class="btn sm" type="submit"><i class="fa-solid fa-file-pdf"></i> BAST PDF</button>
+        </form>
+      @else
+        <div style="margin-top:12px"><span class="chip orange">Tersedia di Paket SPPG Pro / Custom</span></div>
+      @endif
     </div>
 
     <div class="card" style="box-shadow:none">
       <div class="card-head"><div><h3>SPJ Keuangan Banper SPPG (3 Komponen)</h3><div class="sub">Pagu bahan 2 tingkat (Rp 8 rb / 10 rb) + Operasional + Insentif</div></div></div>
       <p class="card-desc">Ringkasan plafon &amp; realisasi bahan baku per kategori, plafon operasional dapur, insentif layanan Perban 13/2026, daftar PO, dan TTD Kepala SPPG &amp; Akuntan.</p>
       <div style="display:flex;gap:8px;margin-top:12px">
-        @if($bolehSpj)
+        @if(! $bolehLaporanBgnResmi)
+          <span class="chip orange">Tersedia di Paket SPPG Pro / Custom</span>
+        @elseif($bolehSpj)
           <a class="btn sm" href="/export/spj-keuangan.pdf?hari={{ $hari }}"><i class="fa-solid fa-file-pdf"></i> SPJ PDF</a>
           <a class="btn ghost sm" href="/export/spj-keuangan.xlsx?hari={{ $hari }}"><i class="fa-solid fa-file-excel"></i> SPJ Excel</a>
         @else
@@ -91,7 +102,9 @@
       <div class="card-head"><div><h3>Laporan Pelaksanaan SPPG (Lampiran XVI)</h3><div class="sub">Format berkala 2 mingguan / bulanan SK Kepala BGN 401.1/2025</div></div></div>
       <p class="card-desc">Memuat BAB I–IV: identitas &amp; SLHS SPPG, rekap penerima (Peserta Didik, Pendidik, 3B), daftar menu siklus aktif + kepatuhan GGL, dan susunan tim SPPG.</p>
       <div style="display:flex;gap:8px;margin-top:12px">
-        @if($bolehLampiran)
+        @if(! $bolehLaporanBgnResmi)
+          <span class="chip orange">Tersedia di Paket SPPG Pro / Custom</span>
+        @elseif($bolehLampiran)
           <a class="btn sm" href="/export/pelaksanaan-sppg.pdf"><i class="fa-solid fa-file-pdf"></i> Lampiran XVI PDF</a>
         @else
           <span class="chip orange">Khusus Admin, Gizi &amp; Akuntan</span>
@@ -164,7 +177,9 @@
         <a class="btn sm" href="/export/penerimaan-bahan.pdf?foto=1"><i class="fa-solid fa-truck-ramp-box"></i> Penerimaan M1</a>
         <a class="btn sm" href="/export/suhu-harian.pdf?foto=1"><i class="fa-solid fa-file-pdf"></i> Suhu Harian</a>
         <a class="btn sm" href="/export/suhu-ruang.pdf?foto=1"><i class="fa-solid fa-snowflake"></i> Suhu Ruang</a>
-        <a class="btn sm" href="/export/rencana-haccp.pdf"><i class="fa-solid fa-file-contract"></i> Rencana HACCP</a>
+        @if($bolehLaporanBgnResmi)
+          <a class="btn sm" href="/export/rencana-haccp.pdf"><i class="fa-solid fa-file-contract"></i> Rencana HACCP</a>
+        @endif
         <a class="btn ghost sm" href="/export/haccp.pdf?{{ $qRentang }}">Checklist PDF</a>
         <a class="btn ghost sm" href="/export/haccp.xlsx?{{ $qRentang }}">Checklist Excel</a>
       @endif

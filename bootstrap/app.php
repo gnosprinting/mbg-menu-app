@@ -15,6 +15,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'peran' => \App\Http\Middleware\PeranMiddleware::class,
             'aktif' => \App\Http\Middleware\EnsureUserActive::class,
+            'paket' => \App\Http\Middleware\RequirePlanFeature::class,
         ]);
         $middleware->appendToGroup('web', \App\Http\Middleware\SecurityHeaders::class);
         $middleware->appendToGroup('web', \App\Http\Middleware\DemoGuard::class);

@@ -664,9 +664,13 @@ class ActionController extends Controller
         return back()->with('ok', "PO {$nomor} dibuat: {$kurang->count()} item, total Rp ".number_format($total, 0, ',', '.').'.');
     }
 
-    /** Tambah pengguna baru dengan peran dan lokasi. */
+    /** Tambah pengguna baru dengan peran dan lokasi (menghormati kuota akun paket aktif). */
     public function storeUser(Request $r)
     {
+        if (! \App\Services\Plan::canAddUser()) {
+            return back()->with('galat', 'Batas maksimal akun aktif untuk paket '.\App\Services\Plan::label().' (maks '.\App\Services\Plan::maxUsers().' akun) sudah tercapai. Nonaktifkan akun lama atau upgrade paket di Teknobara.');
+        }
+
         $data = $r->validate([
             'name' => 'required|string|max:120',
             'email' => 'required|email|unique:users,email',
@@ -1009,6 +1013,9 @@ class ActionController extends Controller
                 return back()->with('galat', 'Tidak bisa menurunkan peran Admin milik sendiri.');
             }
         }
+        if ($aktif && ! $target->aktif && ! \App\Services\Plan::canAddUser()) {
+            return back()->with('galat', 'Tidak dapat mengaktifkan akun: batas maksimal akun aktif untuk paket '.\App\Services\Plan::label().' (maks '.\App\Services\Plan::maxUsers().' akun) sudah tercapai.');
+        }
 
         $upd = [
             'name' => $data['name'], 'email' => $data['email'], 'peran' => $data['peran'],
@@ -1040,6 +1047,9 @@ class ActionController extends Controller
             return back()->with('galat', 'Tidak bisa menonaktifkan akun sendiri.');
         }
         $nextAktif = ! $u->aktif;
+        if ($nextAktif && ! \App\Services\Plan::canAddUser()) {
+            return back()->with('galat', 'Tidak dapat mengaktifkan akun: batas maksimal akun aktif untuk paket '.\App\Services\Plan::label().' (maks '.\App\Services\Plan::maxUsers().' akun) sudah tercapai.');
+        }
         $upd = ['aktif' => $nextAktif, 'updated_at' => now()];
         if (! $nextAktif) {
             $upd['remember_token'] = null;

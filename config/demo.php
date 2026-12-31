@@ -4,6 +4,10 @@ return [
     // Aktifkan mode demo lewat APP_DEMO=true di .env (default false agar aman di produksi SPPG non-demo).
     'enabled' => (bool) env('APP_DEMO', false),
 
+    // Tampilkan halaman penawaran/landing di root (/) saat tamu belum login.
+    // Otomatis aktif jika APP_DEMO=true; pada server klien produksi (APP_DEMO=false) root langsung redirect ke /login.
+    'show_landing' => (bool) env('APP_SHOW_LANDING', false),
+
     // Interval reset otomatis ke data awal (jam): default 240 jam = 10 hari (1 siklus penuh 5–10 hari).
     'reset_hours' => max(1, (int) env('DEMO_RESET_HOURS', 240)),
 

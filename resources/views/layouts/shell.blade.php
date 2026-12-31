@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>@yield('title', 'Menu MBG') · SPPG</title>
+<title>@yield('title', \App\Services\Plan::brandName()) · {{ \App\Services\Plan::brandName() }}</title>
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <link rel="stylesheet" href="/vendor/fontawesome/css/all.min.css">
 <link rel="stylesheet" href="/css/ui.css?v=14">
@@ -38,6 +38,7 @@ $nav = fn (string $path) => ($path === '/' ? (request()->is('/') || request()->i
 $boleh = fn (string $fitur) => \App\Services\Akses::boleh($fitur);
 $logo = \App\Services\Regulasi::setting('logo');
 $sppgNama = \App\Services\Regulasi::setting('sppg_nama', 'SPPG');
+$brandName = \App\Services\Plan::brandName();
 $modeBgnBaru = \App\Services\Regulasi::isBaru();
 $cacheVer = \App\Services\Memo::remember('cache.version', fn () => (int) \Illuminate\Support\Facades\Cache::get('mbg.cache_version', 1));
 $shellCounts = \Illuminate\Support\Facades\Cache::remember("shell:counts:v{$cacheVer}", 300, fn () => [
@@ -74,9 +75,9 @@ if ($poMenungguCount > 0) {
       @if($logo)
         <img src="{{ Storage::url($logo) }}" alt="Logo" style="width:36px;height:36px;border-radius:12px;object-fit:cover">
       @else
-        <div class="logo">M</div>
+        <div class="logo">{{ mb_strtoupper(mb_substr($brandName, 0, 1)) }}</div>
       @endif
-      <div><b>Menu MBG</b><small>{{ $sppgNama }} · {{ $modeBgnBaru ? 'BGN 2026' : 'Mode Lama' }}</small></div>
+      <div><b>{{ $brandName }}</b><small>{{ $sppgNama }} · {{ $modeBgnBaru ? 'BGN 2026' : 'Mode Lama' }}</small></div>
     </div>
 
     <div class="nav-label">Utama</div>

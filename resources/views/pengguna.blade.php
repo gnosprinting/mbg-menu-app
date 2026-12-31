@@ -4,12 +4,24 @@
 @php
   $kelola = \App\Services\Akses::boleh('pengguna.kelola');
   $label = ['admin'=>'Admin SPPG','gizi'=>'Ahli Gizi','dapur'=>'Petugas Dapur','pengawas'=>'Pengawas','akuntan'=>'Akuntan'];
+  $planLabel = \App\Services\Plan::label();
+  $maxUsers = \App\Services\Plan::maxUsers();
+  $activeUsers = $users->where('aktif', true)->count();
+  $canAdd = \App\Services\Plan::canAddUser();
 @endphp
 
 <div class="page-top">
-  <div><h1>Pengguna &amp; Peran</h1><p>{{ $users->count() }} akun · detail, ubah, aktif/nonaktif</p></div>
+  <div>
+    <h1>Pengguna &amp; Peran</h1>
+    <p>{{ $users->count() }} akun ({{ $activeUsers }} aktif{{ $maxUsers !== null ? ' / maks '.$maxUsers : ' · tak terbatas' }}) · {{ $planLabel }}</p>
+  </div>
   @if($kelola)
-    <div class="actions"><button class="btn" onclick="document.getElementById('form-user').scrollIntoView({behavior:'smooth'})">+ Undang pengguna</button></div>
+    <div class="actions">
+      <span class="chip {{ $canAdd ? 'violet' : 'orange' }}">{{ $planLabel }}</span>
+      @if($canAdd)
+        <button class="btn" onclick="document.getElementById('form-user').scrollIntoView({behavior:'smooth'})">+ Undang pengguna</button>
+      @endif
+    </div>
   @endif
 </div>
 
@@ -41,6 +53,11 @@
 @if($kelola)
 <div class="card" id="form-user" style="margin-top:14px">
   <div class="card-head"><div><h3>Tambah pengguna</h3><div class="sub">Kata sandi awal minimal 6 karakter</div></div></div>
+  @if(! $canAdd)
+    <div class="alert info" style="margin-bottom:0">
+      Kuota akun aktif paket <b>{{ $planLabel }}</b> (maks <b>{{ $maxUsers }} akun</b>) sudah penuh. Nonaktifkan akun yang tidak terpakai atau upgrade ke paket <b>SPPG Pro / Yayasan Custom</b> tanpa kehilangan data.
+    </div>
+  @else
   <form method="post" action="/pengguna">
     @csrf
     <div class="formgrid">
@@ -59,6 +76,7 @@
       <div class="field" style="justify-content:flex-end"><button class="btn" style="justify-content:center">Simpan</button></div>
     </div>
   </form>
+  @endif
 </div>
 @endif
 
