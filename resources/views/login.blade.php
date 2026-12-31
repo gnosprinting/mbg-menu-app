@@ -83,6 +83,7 @@
         </label>
         <button class="btn">Masuk</button>
       </form>
+      <p style="margin:10px 0 0;font-size:11px;color:var(--muted);text-align:center">Lupa kata sandi? Hubungi Admin {{ $sppgNama }} untuk mereset sandi akun Anda.</p>
 
       @if(\App\Services\Demo::enabled())
       <div class="demo" style="background:#F7F4FF;border:1px solid #DDD2FF;border-radius:14px;padding:12px 14px;margin-top:16px">

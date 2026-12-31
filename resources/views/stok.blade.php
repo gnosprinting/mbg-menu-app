@@ -18,7 +18,10 @@
     </form>
     <a class="btn ghost" href="/export/stok.xlsx">Excel</a>
     <a class="btn ghost" href="/export/stok.pdf">Unduh laporan</a>
-    @if($boleh('stok.tulis'))<button class="btn" onclick="document.getElementById('form-mutasi').scrollIntoView({behavior:'smooth'})">+ Mutasi stok</button>@endif
+    @if($boleh('stok.tulis'))
+      <button class="btn ghost" onclick="document.getElementById('form-item-stok').scrollIntoView({behavior:'smooth'})">+ Item stok</button>
+      <button class="btn" onclick="document.getElementById('form-mutasi').scrollIntoView({behavior:'smooth'})">+ Mutasi stok</button>
+    @endif
   </div>
 </div>
 
@@ -41,9 +44,9 @@
     </div>
   </div>
   <div class="table-wrap"><table>
-    <thead><tr><th>Item</th><th>Jenis</th><th>Satuan</th><th class="num">Stok</th><th class="num">Minimum</th><th class="num">Dipakai hari ini</th><th class="num">Sisa</th><th>Status</th><th class="num">Harga</th></tr></thead>
+    <thead><tr><th>Item</th><th>Jenis</th><th>Satuan</th><th class="num">Stok</th><th class="num">Minimum</th><th class="num">Dipakai hari ini</th><th class="num">Sisa</th><th>Status</th><th class="num">Harga</th>@if($boleh('stok.tulis'))<th></th>@endif</tr></thead>
     <tbody>
-      @foreach($items as $i)
+      @forelse($items as $i)
         @php
           $status = $i->stok <= 0 ? ['red','× habis'] : ($i->stok < $i->minimum ? ['orange','! menipis'] : ['green','✓ aman']);
         @endphp
@@ -57,12 +60,57 @@
           <td class="num" style="{{ $i->sisa < 0 ? 'color:#C2273C' : '' }}">{{ $num($i->sisa) }}</td>
           <td><span class="chip {{ $status[0] }}">{{ $status[1] }}</span></td>
           <td class="num">{{ number_format($i->harga, 0, ',', '.') }}</td>
+          @if($boleh('stok.tulis'))
+            <td>
+              <details style="font-size:11px">
+                <summary style="cursor:pointer;color:var(--violet);font-weight:700">Atur</summary>
+                <form method="post" action="/stok/item/{{ $i->id }}" style="margin-top:6px;display:grid;gap:5px;min-width:170px">
+                  @csrf
+                  <input name="nama" value="{{ $i->nama }}" required style="border:1px solid var(--line);border-radius:7px;padding:4px 6px;font:inherit">
+                  <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px">
+                    <select name="jenis" style="border:1px solid var(--line);border-radius:7px;padding:4px 6px;font:inherit">
+                      <option value="bahan" @selected($i->jenis === 'bahan')>bahan</option>
+                      <option value="operasional" @selected($i->jenis === 'operasional')>operasional</option>
+                    </select>
+                    <input name="satuan" value="{{ $i->satuan }}" required style="border:1px solid var(--line);border-radius:7px;padding:4px 6px;font:inherit">
+                  </div>
+                  <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px">
+                    <input type="number" step="0.01" min="0" name="minimum" value="{{ $i->minimum }}" placeholder="Min" required style="border:1px solid var(--line);border-radius:7px;padding:4px 6px;font:inherit">
+                    <input type="number" min="0" name="harga" value="{{ $i->harga }}" placeholder="Harga" style="border:1px solid var(--line);border-radius:7px;padding:4px 6px;font:inherit">
+                  </div>
+                  <button class="btn sm" type="submit">Simpan</button>
+                </form>
+              </details>
+            </td>
+          @endif
         </tr>
-      @endforeach
+      @empty
+        <tr><td colspan="{{ $boleh('stok.tulis') ? 10 : 9 }}" class="empty">Belum ada item stok. Item otomatis terbentuk saat PO Manual diterima, atau tambahkan master item &amp; batas minimum di bawah.</td></tr>
+      @endforelse
     </tbody>
   </table></div>
-  <div class="footnote">Kolom “Dipakai hari ini” adalah estimasi kebutuhan lintas kategori (stok fisik baru berubah saat mutasi/penerimaan PO dicatat). Tombol “Buat PO” mengusulkan pembelian bahan yang stoknya di bawah minimum.</div>
+  <div class="footnote">Kolom “Dipakai hari ini” adalah estimasi kebutuhan lintas kategori (stok fisik bertambah otomatis saat barang PO diterima atau lewat mutasi). Tombol “Buat PO” mengusulkan pembelian bahan di bawah batas minimum.</div>
 </div>
+
+@if($boleh('stok.tulis'))
+<div class="card" id="form-item-stok" style="margin-top:14px">
+  <div class="card-head"><div><h3>Tambah item stok &amp; batas minimum</h3><div class="sub">Daftarkan item gudang (bahan / operasional) untuk pemicu PO otomatis; barang baru dari PO Manual juga otomatis tercatat saat PO diterima</div></div></div>
+  <form method="post" action="/stok/item">
+    @csrf
+    <div class="formgrid">
+      <label class="field">Nama item<input name="nama" placeholder="mis. Beras putih / Gas LPG 12 kg" required></label>
+      <label class="field">Jenis
+        <select name="jenis"><option value="bahan">Bahan pangan</option><option value="operasional">Operasional dapur</option></select>
+      </label>
+      <label class="field">Satuan<input name="satuan" value="kg" placeholder="kg / L / tabung / pcs" required></label>
+      <label class="field">Stok awal (opsional)<input type="number" step="0.01" min="0" name="stok" value="0"></label>
+      <label class="field">Batas minimum (pemicu PO)<input type="number" step="0.01" min="0" name="minimum" value="10" required></label>
+      <label class="field">Harga acuan (Rp)<input type="number" min="0" name="harga" value="0"></label>
+    </div>
+    <button class="btn sm" style="margin-top:10px">Tambah item stok</button>
+  </form>
+</div>
+@endif
 
 @php($fefoList = $fefo['items'] ?? [])
 <div class="card" style="margin-top:14px">
@@ -251,26 +299,20 @@
             @endif
           </td>
           <td style="white-space:nowrap">
-            @php($adaAksi = false)
+            <a class="act" href="{{ route('export.po.pdf', $p->id) }}" title="Cetak Surat PO (PDF)" aria-label="Cetak Surat PO {{ $p->nomor }}"><i class="fa-solid fa-file-pdf"></i></a>
             @if($p->status === 'menunggu' && $boleh('po.setuju'))
-              @php($adaAksi = true)
               <x-act type="approve" :action="route('po.setujui', $p->id)" confirm="Setujui PO {{ $p->nomor }}?" />
             @endif
             @if($p->status === 'disetujui' && $boleh('po.terima'))
-              @php($adaAksi = true)
-              <x-act type="receive" :action="route('po.terima', $p->id)" confirm="Terima barang PO {{ $p->nomor }}? Stok akan bertambah." />
+              <x-act type="receive" :action="route('po.terima', $p->id)" confirm="Terima barang PO {{ $p->nomor }}? Stok akan bertambah (item PO manual otomatis masuk daftar stok)." />
             @endif
             @if(in_array($p->status, ['menunggu', 'disetujui'], true) && $boleh('po.setuju'))
-              @php($adaAksi = true)
               <form method="post" action="{{ route('po.tolak', $p->id) }}" style="display:inline"
                     onsubmit="var a=prompt('Alasan menolak {{ $p->nomor }}?'); if(!a||!a.trim()) return false; this.alasan_tolak.value=a.trim(); return true;">
                 @csrf
                 <input type="hidden" name="alasan_tolak">
                 <button type="submit" class="act act-del" title="Tolak PO" aria-label="Tolak PO"><i class="fa-solid fa-ban"></i></button>
               </form>
-            @endif
-            @if(! $adaAksi)
-              <span class="sub">—</span>
             @endif
           </td>
         </tr>

@@ -127,13 +127,18 @@
     </div>
 
     <div class="card" style="margin-top:14px">
-      <div class="card-head"><div><h3>Lokasi</h3><div class="sub">Pagu harian per lokasi</div></div></div>
+      <div class="card-head">
+        <div><h3>Lokasi (Sekolah &amp; Posyandu)</h3><div class="sub">Pagu harian per lokasi</div></div>
+        <div class="right"><a class="link" href="/master-penerima#form-lokasi">Kelola →</a></div>
+      </div>
       <div class="table-wrap"><table>
         <thead><tr><th>Lokasi</th><th>Jenis</th><th class="num">Pagu/hari</th></tr></thead>
         <tbody>
-          @foreach($lokasi as $l)
+          @forelse($lokasi as $l)
             <tr><td>{{ $l->nama }}</td><td><span class="chip {{ $l->jenis === 'sekolah' ? 'violet' : 'sky' }}">{{ $l->jenis }}</span></td><td class="num">Rp {{ number_format($l->pagu_harian, 0, ',', '.') }}</td></tr>
-          @endforeach
+          @empty
+            <tr><td colspan="3" class="empty">Belum ada Sekolah/Posyandu. <a class="link" href="/master-penerima#form-lokasi">Tambah di Master Penerima →</a></td></tr>
+          @endforelse
         </tbody>
       </table></div>
     </div>
@@ -193,6 +198,50 @@
     </tbody>
   </table></div>
 </div>
+
+@if($isAdmin)
+<div class="card" style="margin-top:14px" id="backup-db">
+  <div class="card-head">
+    <div>
+      <h3>Backup Database Harian (Khusus Admin)</h3>
+      <div class="sub">Cadangan otomatis setiap pukul 02:00 WITA terkompresi (.sql.gz, retensi 14 berkas) · tersedia pada paket SPPG Pro &amp; Custom</div>
+    </div>
+    <div class="right">
+      @if(! \App\Services\Demo::enabled() && \App\Services\Plan::allows('backup_harian'))
+        <form method="post" action="/pengaturan/backup" style="margin:0">
+          @csrf
+          <button class="btn sm" type="submit"><i class="fa-solid fa-database"></i> Buat Backup Sekarang</button>
+        </form>
+      @elseif(\App\Services\Demo::enabled())
+        <span class="chip sky">Nonaktif di Mode Demo</span>
+      @else
+        <span class="chip orange">Paket SPPG Pro / Custom</span>
+      @endif
+    </div>
+  </div>
+  @if(\App\Services\Demo::enabled())
+    <div class="alert info" style="margin-bottom:0">Fitur buat &amp; unduh backup database hanya aktif pada instalasi produksi SPPG (<code>APP_DEMO=false</code>).</div>
+  @elseif(! \App\Services\Plan::allows('backup_harian'))
+    <div class="alert info" style="margin-bottom:0">Backup database harian otomatis &amp; unduh cadangan `.sql.gz` tersedia pada paket <b>Langganan SPPG Pro</b> atau <b>Yayasan / Custom Domain</b>.</div>
+  @else
+    <div class="table-wrap"><table class="tbl-compact">
+      <thead><tr><th>Nama Berkas</th><th>Waktu Dibuat</th><th class="num">Ukuran</th><th>Aksi</th></tr></thead>
+      <tbody>
+        @forelse(($backups ?? []) as $bk)
+          <tr>
+            <td class="strong">{{ $bk['name'] }}</td>
+            <td>{{ \Illuminate\Support\Carbon::createFromTimestamp($bk['mtime'])->translatedFormat('j M Y H:i') }}</td>
+            <td class="num">{{ max(1, (int) round($bk['size'] / 1024)) }} KB</td>
+            <td><a class="btn ghost sm" href="{{ route('pengaturan.backup.download', $bk['name']) }}"><i class="fa-solid fa-download"></i> Unduh .sql.gz</a></td>
+          </tr>
+        @empty
+          <tr><td colspan="4" class="empty">Belum ada berkas backup. Klik "Buat Backup Sekarang" atau aktifkan cron scheduler harian.</td></tr>
+        @endforelse
+      </tbody>
+    </table></div>
+  @endif
+</div>
+@endif
 
 
 <script>

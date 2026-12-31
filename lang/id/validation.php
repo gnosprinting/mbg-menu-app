@@ -34,6 +34,10 @@ return [
     'attributes' => [
         'email' => 'Email',
         'password' => 'Kata sandi',
+        'password_lama' => 'Kata sandi saat ini',
+        'password_baru' => 'Kata sandi baru',
+        'pagu_harian' => 'Pagu harian',
+        'minimum' => 'Batas minimum stok',
         'name' => 'Nama',
         'nama' => 'Nama',
         'peran' => 'Peran',

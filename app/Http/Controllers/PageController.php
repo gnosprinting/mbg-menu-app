@@ -838,6 +838,17 @@ class PageController extends Controller
         return compact('aturan', 'pre', 'menuPre', 'natriumMax');
     }
 
+    /** Halaman profil & ganti kata sandi mandiri untuk seluruh peran. */
+    public function profil()
+    {
+        $user = auth()->user();
+        $lokasiNama = $user && $user->lokasi_id
+            ? (DB::table('lokasi')->where('id', $user->lokasi_id)->value('nama') ?: 'Semua lokasi')
+            : 'Semua lokasi';
+
+        return view('profil', compact('user', 'lokasiNama'));
+    }
+
     /** Halaman pengaturan umum dan pola siklus. */
     public function pengaturan()
     {
@@ -850,7 +861,10 @@ class PageController extends Controller
         $siklusAktif = Siklus::aktif();
         $regulasi = Regulasi::config();
         $slhs = Regulasi::statusSlhs();
+        $backups = (auth()->user()?->peran === 'admin' && ! \App\Services\Demo::enabled())
+            ? \App\Console\Commands\BackupDatabase::listBackups()
+            : [];
 
-        return view('pengaturan', compact('settings', 'kategori', 'lokasi', 'pola', 'panjang', 'opsi', 'siklusAktif', 'regulasi', 'slhs'));
+        return view('pengaturan', compact('settings', 'kategori', 'lokasi', 'pola', 'panjang', 'opsi', 'siklusAktif', 'regulasi', 'slhs', 'backups'));
     }
 }

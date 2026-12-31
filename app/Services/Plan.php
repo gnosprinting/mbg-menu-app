@@ -31,6 +31,7 @@ class Plan
             'max_users' => 5,
             'regulasi_toggle' => false,
             'laporan_bgn_resmi' => false,
+            'backup_harian' => false,
             'white_label' => false,
         ],
         self::PRO => [
@@ -38,6 +39,7 @@ class Plan
             'max_users' => 25,
             'regulasi_toggle' => true,
             'laporan_bgn_resmi' => true,
+            'backup_harian' => true,
             'white_label' => false,
         ],
         self::CUSTOM => [
@@ -45,6 +47,7 @@ class Plan
             'max_users' => null, // tak terbatas
             'regulasi_toggle' => true,
             'laporan_bgn_resmi' => true,
+            'backup_harian' => true,
             'white_label' => true,
         ],
     ];

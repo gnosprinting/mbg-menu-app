@@ -58,6 +58,7 @@ class ExportController extends Controller
             'alamat' => $s['sppg_alamat'] ?? '',
             'telepon' => $s['sppg_telepon'] ?? '',
             'email' => $s['sppg_email'] ?? '',
+            'logo_b64' => \App\Services\SuhuHaccp::fotoBase64($s['logo'] ?? null),
             'target_persen' => (int) ($s['target_persen'] ?? 30),
             'buffer_belanja' => (int) ($s['buffer_belanja'] ?? 10),
             'mode_baru' => $reg['mode_regulasi'] === Regulasi::MODE_BARU,
@@ -432,6 +433,23 @@ class ExportController extends Controller
         }
 
         return $this->xlsx($s, 'Laporan_Alergi_H'.$hari.'.xlsx', 'Hari '.$hari);
+    }
+
+    /** Surat Purchase Order (PO) resmi ber-KOP SPPG (PDF A4 Portrait) untuk dikirim ke pemasok. */
+    public function poPdf(int $id)
+    {
+        $po = DB::table('po')->find($id);
+        abort_if(! $po, 404, 'Purchase order tidak ditemukan.');
+        $items = DB::table('po_item')->where('po_id', $id)->orderBy('id')->get();
+        $users = DB::table('users')->pluck('name', 'id');
+
+        return $this->pdf(
+            'exports.po_surat',
+            compact('po', 'items', 'users'),
+            'Surat_PO_'.$po->nomor.'.pdf',
+            'Surat PO · '.$po->nomor,
+            'portrait'
+        );
     }
 
     /** Ekspor laporan Stok & PO ke PDF. */

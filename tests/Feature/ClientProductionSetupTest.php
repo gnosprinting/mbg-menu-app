@@ -188,6 +188,148 @@ class ClientProductionSetupTest extends TestCase
         config(['plan.active' => 'starter', 'demo.enabled' => true]);
         $this->assertTrue(Plan::allows('laporan_bgn_resmi'));
         $this->assertTrue(Plan::allows('regulasi_toggle'));
+        $this->assertTrue(Plan::allows('backup_harian'));
         $this->assertNull(Plan::maxUsers());
+    }
+
+    public function test_lokasi_crud_auto_stock_via_po_surat_po_pdf_self_password_and_db_backup(): void
+    {
+        config(['demo.enabled' => false, 'plan.active' => 'pro']);
+        Artisan::call('mbg:setup-klien', [
+            '--sppg' => 'SPPG Mandiri Uji',
+            '--admin-email' => 'admin@mandiri.test',
+            '--admin-password' => 'SandiAdmin123!',
+            '--gizi-email' => 'gizi@mandiri.test',
+            '--gizi-password' => 'SandiGizi123!',
+            '--skip-tkpi' => true,
+        ]);
+
+        $admin = User::where('email', 'admin@mandiri.test')->firstOrFail();
+        $gizi = User::where('email', 'gizi@mandiri.test')->firstOrFail();
+
+        // 1. Lokasi hanya boleh Sekolah atau Posyandu
+        $this->actingAs($admin)->from('/master-penerima')->post('/lokasi', [
+            'nama' => 'Kantor Kecamatan',
+            'jenis' => 'kantor',
+        ])->assertSessionHasErrors('jenis');
+
+        $this->actingAs($admin)->post('/lokasi', [
+            'nama' => 'SDN 01 Mandiri',
+            'jenis' => 'sekolah',
+            'alamat' => 'Jl. Merdeka No. 1',
+            'pagu_harian' => 4500000,
+        ])->assertRedirect();
+
+        $lok = DB::table('lokasi')->where('nama', 'SDN 01 Mandiri')->first();
+        $this->assertNotNull($lok);
+        $this->assertSame('sekolah', $lok->jenis);
+
+        $this->actingAs($admin)->post('/lokasi/'.$lok->id, [
+            'nama' => 'Posyandu Mawar',
+            'jenis' => 'posyandu',
+            'alamat' => 'Jl. Mawar No. 5',
+            'pagu_harian' => 2000000,
+        ])->assertRedirect();
+        $this->assertSame('posyandu', DB::table('lokasi')->where('id', $lok->id)->value('jenis'));
+
+        // Hapus lokasi kosong berhasil
+        $this->actingAs($admin)->post('/lokasi/'.$lok->id.'/hapus')->assertRedirect()->assertSessionHas('ok');
+        $this->assertNull(DB::table('lokasi')->find($lok->id));
+
+        // 2. Gudang kosong -> PO Manual bebas -> Setujui -> Terima PO otomatis membuat stok_item & mutasi masuk!
+        $this->assertSame(0, DB::table('stok_item')->count());
+        $this->actingAs($admin)->post('/po/manual', [
+            'catatan' => 'Pemasok Beras Jaya',
+            'items' => [
+                ['nama' => 'Beras Medium Klien', 'qty' => 50, 'satuan' => 'kg', 'harga' => 13500],
+            ],
+        ])->assertRedirect()->assertSessionHas('ok');
+
+        $po = DB::table('po')->orderByDesc('id')->first();
+        $this->assertNotNull($po);
+
+        // Cetak PDF Surat PO resmi
+        $pdfPo = $this->actingAs($admin)->get('/export/po/'.$po->id.'.pdf');
+        $pdfPo->assertOk()->assertHeader('content-type', 'application/pdf');
+        $this->assertStringStartsWith('%PDF-', $pdfPo->getContent());
+
+        // Setujui & terima PO -> stok_item otomatis terbuat dengan stok 50 kg!
+        $this->actingAs($admin)->post('/po/'.$po->id.'/setujui')->assertRedirect()->assertSessionHas('ok');
+        $this->actingAs($admin)->post('/po/'.$po->id.'/terima')->assertRedirect()->assertSessionHas('ok');
+
+        $stokBaru = DB::table('stok_item')->where('nama', 'Beras Medium Klien')->first();
+        $this->assertNotNull($stokBaru);
+        $this->assertSame(50.0, (float) $stokBaru->stok);
+        $this->assertSame(13500, (int) $stokBaru->harga);
+        $this->assertSame($stokBaru->id, (int) DB::table('po_item')->where('po_id', $po->id)->value('stok_item_id'));
+
+        // Tambah item stok operasional + ubah batas minimum
+        $this->actingAs($admin)->post('/stok/item', [
+            'nama' => 'Gas LPG 12 kg',
+            'jenis' => 'operasional',
+            'satuan' => 'tabung',
+            'stok' => 4,
+            'minimum' => 6,
+            'harga' => 185000,
+        ])->assertRedirect()->assertSessionHas('ok');
+
+        $gas = DB::table('stok_item')->where('nama', 'Gas LPG 12 kg')->first();
+        $this->assertNotNull($gas);
+        $this->assertSame(4.0, (float) $gas->stok);
+
+        $this->actingAs($admin)->post('/stok/item/'.$gas->id, [
+            'nama' => 'Gas LPG 12 kg',
+            'jenis' => 'operasional',
+            'satuan' => 'tabung',
+            'minimum' => 8,
+            'harga' => 190000,
+        ])->assertRedirect()->assertSessionHas('ok');
+        $this->assertSame(8.0, (float) DB::table('stok_item')->where('id', $gas->id)->value('minimum'));
+
+        // 3. Profil & Ubah Kata Sandi Sendiri untuk non-admin (Ahli Gizi)
+        $this->actingAs($gizi)->get('/profil')->assertOk()->assertSee('gizi@mandiri.test');
+
+        $this->actingAs($gizi)->from('/profil')->post('/profil/password', [
+            'password_lama' => 'SalahPassword',
+            'password_baru' => 'SandiBaruKuat99!',
+            'password_baru_confirmation' => 'SandiBaruKuat99!',
+        ])->assertSessionHasErrors('password_lama');
+
+        $this->actingAs($gizi)->from('/profil')->post('/profil/password', [
+            'password_lama' => 'SandiGizi123!',
+            'password_baru' => 'SandiBaruKuat99!',
+            'password_baru_confirmation' => 'SandiBaruKuat99!',
+        ])->assertRedirect('/profil')->assertSessionHas('ok');
+        $this->assertTrue(Hash::check('SandiBaruKuat99!', (string) $gizi->fresh()->password));
+
+        // 4. Backup Database Harian (Paket Pro OK, Starter 403, Non-Admin 403, Path Traversal 404)
+        $beforeBackups = array_column(\App\Console\Commands\BackupDatabase::listBackups(), 'name');
+        try {
+            $this->actingAs($admin)->post('/pengaturan/backup')->assertRedirect()->assertSessionHas('ok');
+            $afterBackups = array_column(\App\Console\Commands\BackupDatabase::listBackups(), 'name');
+            $created = array_values(array_diff($afterBackups, $beforeBackups));
+            $this->assertNotEmpty($created, 'Berkas backup .sql.gz baru harus terbentuk');
+
+            $bkFile = $created[0];
+            $dl = $this->actingAs($admin)->get('/pengaturan/backup/'.$bkFile);
+            $dl->assertOk();
+            $rawSql = gzdecode(file_get_contents(\App\Console\Commands\BackupDatabase::backupDir().DIRECTORY_SEPARATOR.$bkFile));
+            $this->assertIsString($rawSql);
+            $this->assertStringContainsString('Menu MBG SPPG Database Backup', $rawSql);
+
+            // Non-admin & Starter diblokir
+            $this->actingAs($gizi)->post('/pengaturan/backup')->assertForbidden();
+            $this->actingAs($admin)->get('/pengaturan/backup/..%2F.env')->assertStatus(404);
+
+            config(['plan.active' => 'starter']);
+            $this->actingAs($admin)->post('/pengaturan/backup')->assertForbidden();
+            $this->actingAs($admin)->get('/pengaturan/backup/'.$bkFile)->assertForbidden();
+        } finally {
+            foreach (\App\Console\Commands\BackupDatabase::listBackups() as $b) {
+                if (! in_array($b['name'], $beforeBackups, true)) {
+                    @unlink(\App\Console\Commands\BackupDatabase::backupDir().DIRECTORY_SEPARATOR.$b['name']);
+                }
+            }
+        }
     }
 }

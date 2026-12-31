@@ -125,15 +125,15 @@ if ($poMenungguCount > 0) {
     @endif
 
     <div class="spacer"></div>
-    <div class="profile">
+    <a class="profile" href="/profil" title="Profil & Ubah Kata Sandi" style="text-decoration:none;color:inherit">
       @php
         $u = auth()->user();
         $ini = collect(explode(' ', $u->name ?? 'MB'))->map(fn ($w) => mb_substr($w, 0, 1))->take(2)->implode('');
         $role = \App\Services\Akses::label($u->peran ?? null);
       @endphp
       <div class="av">{{ strtoupper($ini) }}</div>
-      <div><b>{{ $u->name ?? 'Pengguna' }}</b><small>{{ $role }} · {{ $sppgNama }}</small></div>
-    </div>
+      <div><b>{{ $u->name ?? 'Pengguna' }}</b><small>{{ $role }} · Ubah sandi</small></div>
+    </a>
   </aside>
   <div class="nav-backdrop" id="nav-backdrop"></div>
 
@@ -184,7 +184,7 @@ if ($poMenungguCount > 0) {
           @csrf
           <button class="icon-btn" title="Keluar" aria-label="Keluar"><i class="fa-solid {{ $I['logout'] }}"></i></button>
         </form>
-        <div class="avatar" title="{{ $u->name ?? 'Pengguna' }} ({{ $role }})">{{ strtoupper($ini ?? 'M') }}</div>
+        <a class="avatar" href="/profil" title="Profil & Ubah Kata Sandi ({{ $u->name ?? 'Pengguna' }})" style="text-decoration:none">{{ strtoupper($ini ?? 'M') }}</a>
       </div>
     </header>
 

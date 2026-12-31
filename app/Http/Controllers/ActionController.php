@@ -15,6 +15,71 @@ use Illuminate\Support\Facades\DB;
  */
 class ActionController extends Controller
 {
+    /** Tambah lokasi penerima baru (Sekolah atau Posyandu). */
+    public function storeLokasi(Request $r)
+    {
+        $data = $r->validate([
+            'nama' => 'required|string|max:120',
+            'jenis' => 'required|in:sekolah,posyandu',
+            'alamat' => 'nullable|string|max:240',
+            'pagu_harian' => 'nullable|integer|min:0|max:500000000',
+        ]);
+
+        DB::table('lokasi')->insert([
+            'nama' => trim($data['nama']),
+            'jenis' => $data['jenis'],
+            'alamat' => ! empty($data['alamat']) ? trim($data['alamat']) : null,
+            'pagu_harian' => (int) ($data['pagu_harian'] ?? 0),
+            'aktif' => true,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        return back()->with('ok', ucfirst($data['jenis']).' "'.$data['nama'].'" ditambahkan.');
+    }
+
+    /** Ubah nama, jenis (Sekolah/Posyandu), alamat, atau pagu harian lokasi. */
+    public function updateLokasi(Request $r, int $id)
+    {
+        $row = DB::table('lokasi')->find($id);
+        abort_if(! $row, 404);
+
+        $data = $r->validate([
+            'nama' => 'required|string|max:120',
+            'jenis' => 'required|in:sekolah,posyandu',
+            'alamat' => 'nullable|string|max:240',
+            'pagu_harian' => 'nullable|integer|min:0|max:500000000',
+        ]);
+
+        DB::table('lokasi')->where('id', $id)->update([
+            'nama' => trim($data['nama']),
+            'jenis' => $data['jenis'],
+            'alamat' => ! empty($data['alamat']) ? trim($data['alamat']) : null,
+            'pagu_harian' => (int) ($data['pagu_harian'] ?? 0),
+            'updated_at' => now(),
+        ]);
+
+        return back()->with('ok', 'Data lokasi "'.$data['nama'].'" diperbarui.');
+    }
+
+    /** Hapus lokasi bila belum dipakai oleh data penerima atau PM alergi. */
+    public function deleteLokasi(int $id)
+    {
+        $row = DB::table('lokasi')->find($id);
+        abort_if(! $row, 404);
+
+        $dipakai = DB::table('penerima_kategori')->where('lokasi_id', $id)->count()
+            + DB::table('pm_alergi')->where('lokasi_id', $id)->count();
+        if ($dipakai > 0) {
+            return back()->with('galat', 'Lokasi "'.$row->nama.'" masih memiliki data penerima atau PM alergi — hapus penerima terkait terlebih dahulu.');
+        }
+
+        DB::table('penerima')->where('lokasi_id', $id)->delete();
+        DB::table('lokasi')->where('id', $id)->delete();
+
+        return back()->with('ok', 'Lokasi "'.$row->nama.'" dihapus.');
+    }
+
     /** Tambah penerima manfaat lama (tabel penerima). */
     public function storePenerima(Request $r)
     {
@@ -140,6 +205,80 @@ class ActionController extends Controller
         DB::table('menu_bahan')->insert($data + ['created_at' => now(), 'updated_at' => now()]);
 
         return back()->with('ok', 'Bahan ditambahkan ke menu.');
+    }
+
+    /** Daftarkan item stok baru (bahan atau operasional) beserta batas minimum & stok awal opsional. */
+    public function storeStokItem(Request $r)
+    {
+        $data = $r->validate([
+            'nama' => 'required|string|max:120',
+            'jenis' => 'required|in:bahan,operasional',
+            'satuan' => 'required|string|max:20',
+            'stok' => 'nullable|numeric|min:0|max:100000',
+            'minimum' => 'required|numeric|min:0|max:100000',
+            'harga' => 'nullable|integer|min:0|max:100000000',
+        ]);
+
+        $nama = trim($data['nama']);
+        $ada = DB::table('stok_item')->whereRaw('LOWER(TRIM(nama)) = ?', [mb_strtolower($nama)])->exists();
+        if ($ada) {
+            return back()->with('galat', 'Item stok "'.$nama.'" sudah terdaftar. Gunakan form ubah batas minimum atau mutasi stok.');
+        }
+
+        $stokAwal = (float) ($data['stok'] ?? 0);
+
+        DB::transaction(function () use ($data, $nama, $stokAwal) {
+            $id = DB::table('stok_item')->insertGetId([
+                'nama' => $nama,
+                'jenis' => $data['jenis'],
+                'satuan' => trim($data['satuan']),
+                'stok' => $stokAwal,
+                'minimum' => (float) $data['minimum'],
+                'harga' => (int) ($data['harga'] ?? 0),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+            if ($stokAwal > 0) {
+                DB::table('stok_mutasi')->insert([
+                    'stok_item_id' => $id,
+                    'tanggal' => now()->toDateString(),
+                    'jenis' => 'masuk',
+                    'qty' => $stokAwal,
+                    'keterangan' => 'Stok awal gudang',
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]);
+            }
+        });
+
+        return back()->with('ok', 'Item stok "'.$nama.'" ditambahkan.');
+    }
+
+    /** Perbarui satuan, batas minimum pemicu PO, jenis, atau harga acuan item stok. */
+    public function updateStokItem(Request $r, int $id)
+    {
+        $row = DB::table('stok_item')->find($id);
+        abort_if(! $row, 404);
+
+        $data = $r->validate([
+            'nama' => 'required|string|max:120',
+            'jenis' => 'required|in:bahan,operasional',
+            'satuan' => 'required|string|max:20',
+            'minimum' => 'required|numeric|min:0|max:100000',
+            'harga' => 'nullable|integer|min:0|max:100000000',
+        ]);
+
+        DB::table('stok_item')->where('id', $id)->update([
+            'nama' => trim($data['nama']),
+            'jenis' => $data['jenis'],
+            'satuan' => trim($data['satuan']),
+            'minimum' => (float) $data['minimum'],
+            'harga' => (int) ($data['harga'] ?? 0),
+            'updated_at' => now(),
+        ]);
+
+        return back()->with('ok', 'Pengaturan item stok "'.$data['nama'].'" diperbarui.');
     }
 
     /** Catat mutasi stok masuk/keluar/opname (beserta opsional FEFO & pemasok) dan perbarui stok secara atomik. */
@@ -557,10 +696,42 @@ class ActionController extends Controller
             $masuk = 0;
 
             foreach ($items as $it) {
-                if (! $it->stok_item_id || (float) $it->qty <= 0) {
+                if ((float) $it->qty <= 0) {
                     continue;
                 }
-                $item = DB::table('stok_item')->lockForUpdate()->find($it->stok_item_id);
+                $item = $it->stok_item_id
+                    ? DB::table('stok_item')->lockForUpdate()->find($it->stok_item_id)
+                    : null;
+
+                // Item PO manual yang belum terhubung ke stok_item otomatis dicocokkan atau dibuatkan master stok-nya.
+                if (! $item && trim((string) $it->nama) !== '') {
+                    $namaClean = trim((string) $it->nama);
+                    $item = DB::table('stok_item')
+                        ->whereRaw('LOWER(TRIM(nama)) = ?', [mb_strtolower($namaClean)])
+                        ->lockForUpdate()
+                        ->first();
+
+                    if (! $item) {
+                        $newId = DB::table('stok_item')->insertGetId([
+                            'nama' => $namaClean,
+                            'jenis' => 'bahan',
+                            'satuan' => trim((string) ($it->satuan ?: 'kg')),
+                            'stok' => 0,
+                            'minimum' => 0,
+                            'harga' => max(0, (int) $it->harga),
+                            'created_at' => now(),
+                            'updated_at' => now(),
+                        ]);
+                        $item = DB::table('stok_item')->lockForUpdate()->find($newId);
+                    }
+
+                    if ($item) {
+                        DB::table('po_item')->where('id', $it->id)->update([
+                            'stok_item_id' => $item->id,
+                            'updated_at' => now(),
+                        ]);
+                    }
+                }
                 if (! $item) {
                     continue;
                 }
@@ -1060,6 +1231,65 @@ class ActionController extends Controller
         }
 
         return back()->with('ok', 'Status pengguna diubah.');
+    }
+
+    /** Ubah kata sandi akun sendiri (seluruh peran yang sudah login). */
+    public function updateOwnPassword(Request $r)
+    {
+        $user = auth()->user();
+        abort_if(! $user, 401);
+
+        $data = $r->validate([
+            'password_lama' => 'required|string',
+            'password_baru' => 'required|string|min:8|max:100|confirmed',
+        ], [
+            'password_baru.min' => 'Kata sandi baru minimal 8 karakter.',
+            'password_baru.confirmed' => 'Konfirmasi kata sandi baru tidak cocok.',
+        ]);
+
+        if (! \Illuminate\Support\Facades\Hash::check($data['password_lama'], (string) $user->password)) {
+            return back()->withErrors(['password_lama' => 'Kata sandi saat ini tidak sesuai.']);
+        }
+
+        DB::table('users')->where('id', $user->id)->update([
+            'password' => \Illuminate\Support\Facades\Hash::make($data['password_baru']),
+            'remember_token' => null,
+            'updated_at' => now(),
+        ]);
+
+        // Cabut sesi perangkat lain milik akun ini agar aman.
+        if (\Illuminate\Support\Facades\Schema::hasTable('sessions')) {
+            DB::table('sessions')
+                ->where('user_id', $user->id)
+                ->where('id', '!=', $r->session()->getId())
+                ->delete();
+        }
+        $r->session()->regenerateToken();
+
+        return back()->with('ok', 'Kata sandi Anda berhasil diperbarui. Sesi perangkat lain telah dikeluarkan.');
+    }
+
+    /** Buat backup database terkompresi (.sql.gz) secara manual — khusus Admin paket Pro/Custom. */
+    public function createBackup()
+    {
+        $path = \App\Console\Commands\BackupDatabase::runBackup(14);
+        $kb = max(1, (int) round(filesize($path) / 1024));
+
+        return back()->with('ok', 'Backup database berhasil dibuat: '.basename($path).' ('.$kb.' KB).');
+    }
+
+    /** Unduh berkas backup database (.sql.gz) — khusus Admin paket Pro/Custom (non-demo). */
+    public function downloadBackup(string $file)
+    {
+        abort_if(\App\Services\Demo::enabled(), 403, 'Unduh backup database dinonaktifkan pada mode demo.');
+        abort_unless(preg_match('/^mbg_backup_\d{8}_\d{6}\.sql\.gz$/', $file) === 1, 404);
+
+        $path = \App\Console\Commands\BackupDatabase::backupDir().DIRECTORY_SEPARATOR.$file;
+        abort_unless(is_file($path), 404);
+
+        return response()->download($path, $file, [
+            'Content-Type' => 'application/gzip',
+        ]);
     }
 
     /** Unggah logo SPPG dan simpan path-nya di pengaturan (hapus logo lama agar tidak menumpuk). */

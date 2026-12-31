@@ -3,8 +3,13 @@
 @section('content')
 
 <div class="page-top">
-  <div><h1>Master Penerima Manfaat</h1><p>Jumlah penerima per lokasi dan kategori · tanpa porsi kecil/besar</p></div>
-  <div class="actions"><button class="btn" onclick="document.getElementById('form-pm').scrollIntoView({behavior:'smooth'})">+ Tambah penerima</button></div>
+  <div><h1>Master Penerima Manfaat</h1><p>Sekolah &amp; Posyandu binaan beserta jumlah penerima per kategori</p></div>
+  <div class="actions">
+    @if(\App\Services\Akses::boleh('master.tulis'))
+      <button class="btn ghost" onclick="document.getElementById('form-lokasi').scrollIntoView({behavior:'smooth'})">+ Sekolah / Posyandu</button>
+      <button class="btn" onclick="document.getElementById('form-pm').scrollIntoView({behavior:'smooth'})">+ Tambah penerima</button>
+    @endif
+  </div>
 </div>
 
 <div class="kpis">
@@ -19,9 +24,37 @@
   <div class="table-wrap"><table class="tbl-compact">
     <thead><tr><th>Lokasi</th><th>Kategori PM</th><th class="num">Jumlah</th><th class="num">PM alergi</th><th>Aksi</th></tr></thead>
     <tbody>
-      @foreach($lokasi as $l)
+      @forelse($lokasi as $l)
         <tr class="row-group">
-          <td class="strong" rowspan="{{ max($l->baris->count(),1) + 1 }}">{{ $l->nama }}<div class="muted" style="font-weight:400">{{ ucfirst($l->jenis) }} · pagu Rp {{ number_format($l->pagu_harian, 0, ',', '.') }}</div></td>
+          <td class="strong" rowspan="{{ max($l->baris->count(),1) + 1 }}">
+            {{ $l->nama }}
+            <div class="muted" style="font-weight:400">{{ ucfirst($l->jenis) }} · pagu Rp {{ number_format($l->pagu_harian, 0, ',', '.') }}</div>
+            @if($l->alamat)<div class="muted" style="font-weight:400;font-size:10.5px">{{ $l->alamat }}</div>@endif
+            @if(\App\Services\Akses::boleh('master.tulis'))
+              <div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap">
+                <details style="font-weight:400;font-size:11px">
+                  <summary style="cursor:pointer;color:var(--violet);font-weight:700">Ubah lokasi</summary>
+                  <form method="post" action="/lokasi/{{ $l->id }}" style="margin-top:6px;display:grid;gap:6px;min-width:200px">
+                    @csrf
+                    <input name="nama" value="{{ $l->nama }}" required placeholder="Nama sekolah / posyandu" style="border:1px solid var(--line);border-radius:8px;padding:5px 7px;font:inherit">
+                    <select name="jenis" style="border:1px solid var(--line);border-radius:8px;padding:5px 7px;font:inherit">
+                      <option value="sekolah" @selected($l->jenis === 'sekolah')>Sekolah</option>
+                      <option value="posyandu" @selected($l->jenis === 'posyandu')>Posyandu</option>
+                    </select>
+                    <input name="alamat" value="{{ $l->alamat }}" placeholder="Alamat" style="border:1px solid var(--line);border-radius:8px;padding:5px 7px;font:inherit">
+                    <input type="number" name="pagu_harian" value="{{ $l->pagu_harian }}" min="0" placeholder="Pagu harian (Rp)" style="border:1px solid var(--line);border-radius:8px;padding:5px 7px;font:inherit">
+                    <button class="btn sm" type="submit">Simpan</button>
+                  </form>
+                </details>
+                @if($l->baris->isEmpty() && ($l->alergi ?? 0) === 0)
+                  <form method="post" action="/lokasi/{{ $l->id }}/hapus" style="margin:0" onsubmit="return confirm('Hapus {{ $l->nama }}?')">
+                    @csrf
+                    <button type="submit" style="border:0;background:transparent;color:#C2273C;font-size:11px;font-weight:700;cursor:pointer;padding:0">Hapus</button>
+                  </form>
+                @endif
+              </div>
+            @endif
+          </td>
           <td colspan="4" class="muted">Total {{ number_format($l->total, 0, ',', '.') }} porsi · {{ $l->baris->count() }} kategori</td>
         </tr>
         @forelse($l->baris as $b)
@@ -36,33 +69,62 @@
             </div></td>
           </tr>
         @empty
-          <tr><td colspan="4" class="empty">Belum ada penerima.</td></tr>
+          <tr><td colspan="4" class="empty">Belum ada penerima pada lokasi ini.</td></tr>
         @endforelse
-      @endforeach
+      @empty
+        <tr><td colspan="5" class="empty">Belum ada Sekolah atau Posyandu terdaftar. Tambahkan terlebih dahulu melalui form "Tambah Sekolah / Posyandu" di bawah.</td></tr>
+      @endforelse
     </tbody>
   </table></div>
   <div class="footnote">Hapus hanya berhasil bila tidak ada PM alergi yang terkait pada lokasi &amp; kategori tersebut.</div>
 </div>
 
-<div class="card" id="form-pm" style="margin-top:14px">
-  <div class="card-head"><div><h3>Tambah / ubah penerima</h3><div class="sub">Kombinasi lokasi + kategori yang sudah ada akan diperbarui</div></div></div>
-  <form method="post" action="/penerima-kategori">
-    @csrf
-    <div class="formgrid">
-      <label class="field">Lokasi
-        <select name="lokasi_id" required>
-          @foreach($lokasi as $l)<option value="{{ $l->id }}">{{ $l->nama }}</option>@endforeach
-        </select>
-      </label>
-      <label class="field">Kategori PM
-        <select name="kategori_id" required>
-          @foreach($kategori as $k)<option value="{{ $k->id }}">{{ $k->nama }}</option>@endforeach
-        </select>
-      </label>
-      <label class="field">Jumlah<input type="number" name="jumlah" min="0" value="0" required></label>
-      <div class="field" style="justify-content:flex-end"><button class="btn" style="justify-content:center">Simpan</button></div>
-    </div>
-  </form>
+@if(\App\Services\Akses::boleh('master.tulis'))
+<div class="grid g-2" style="margin-top:14px">
+  <div class="card" id="form-lokasi">
+    <div class="card-head"><div><h3>Tambah Sekolah / Posyandu</h3><div class="sub">Daftarkan lokasi layanan SPPG (khusus Sekolah atau Posyandu)</div></div></div>
+    <form method="post" action="/lokasi">
+      @csrf
+      <div class="formgrid" style="grid-template-columns:1fr 1fr">
+        <label class="field">Nama Sekolah / Posyandu<input name="nama" placeholder="mis. SDN 01 Harapan / Posyandu Mawar" required></label>
+        <label class="field">Jenis
+          <select name="jenis" required>
+            <option value="sekolah">Sekolah</option>
+            <option value="posyandu">Posyandu</option>
+          </select>
+        </label>
+        <label class="field">Alamat<input name="alamat" placeholder="Alamat lengkap lokasi"></label>
+        <label class="field">Pagu harian (Rp · opsional)<input type="number" name="pagu_harian" min="0" value="0"></label>
+      </div>
+      <button class="btn" style="margin-top:12px">Simpan lokasi</button>
+    </form>
+  </div>
+
+  <div class="card" id="form-pm">
+    <div class="card-head"><div><h3>Tambah / ubah penerima</h3><div class="sub">Kombinasi lokasi + kategori yang sudah ada akan diperbarui</div></div></div>
+    @if($lokasi->isEmpty())
+      <div class="alert info" style="margin-bottom:0">Tambahkan minimal satu <b>Sekolah</b> atau <b>Posyandu</b> di sebelah kiri terlebih dahulu untuk mengisi jumlah penerima manfaat.</div>
+    @else
+    <form method="post" action="/penerima-kategori">
+      @csrf
+      <div class="formgrid" style="grid-template-columns:1fr 1fr">
+        <label class="field">Lokasi
+          <select name="lokasi_id" required>
+            @foreach($lokasi as $l)<option value="{{ $l->id }}">{{ $l->nama }} ({{ ucfirst($l->jenis) }})</option>@endforeach
+          </select>
+        </label>
+        <label class="field">Kategori PM
+          <select name="kategori_id" required>
+            @foreach($kategori as $k)<option value="{{ $k->id }}">{{ $k->nama }}</option>@endforeach
+          </select>
+        </label>
+        <label class="field">Jumlah<input type="number" name="jumlah" min="0" value="0" required></label>
+        <div class="field" style="justify-content:flex-end"><button class="btn" style="justify-content:center">Simpan</button></div>
+      </div>
+    </form>
+    @endif
+  </div>
 </div>
+@endif
 
 @endsection

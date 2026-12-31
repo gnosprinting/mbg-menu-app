@@ -42,6 +42,8 @@ Route::middleware(['auth', 'aktif'])->group(function () {
     Route::get('/haccp/label-ompreng', [HaccpController::class, 'labelOmpreng'])->name('haccp.label');
     Route::get('/sisa', [PageController::class, 'sisa'])->name('sisa');
     Route::get('/cari', [PageController::class, 'cari'])->name('cari');
+    Route::get('/profil', [PageController::class, 'profil'])->name('profil');
+    Route::post('/profil/password', [ActionController::class, 'updateOwnPassword'])->name('profil.password');
 
     // Perhitungan gizi (Komposisi & Capaian AKG) — dinonaktifkan untuk Admin SPPG (wewenang Ahli Gizi & tim terkait).
     Route::middleware('peran:gizi,dapur,pengawas,akuntan')->group(function () {
@@ -76,6 +78,7 @@ Route::middleware(['auth', 'aktif'])->group(function () {
     Route::get('/export/kebutuhan.xlsx', [ExportController::class, 'kebutuhanXlsx'])->name('export.kebutuhan.xlsx');
     Route::get('/export/stok.pdf', [ExportController::class, 'stokPdf'])->name('export.stok.pdf');
     Route::get('/export/stok.xlsx', [ExportController::class, 'stokXlsx'])->name('export.stok.xlsx');
+    Route::get('/export/po/{id}.pdf', [ExportController::class, 'poPdf'])->name('export.po.pdf');
     Route::get('/export/sisa.pdf', [ExportController::class, 'sisaPdf'])->name('export.sisa.pdf');
     Route::get('/export/sisa.xlsx', [ExportController::class, 'sisaXlsx'])->name('export.sisa.xlsx');
 
@@ -135,6 +138,9 @@ Route::middleware(['auth', 'aktif'])->group(function () {
 
     // Kelola data penerima/sekolah & pengaturan identitas SPPG — admin & ahli gizi.
     Route::middleware('peran:admin,gizi')->group(function () {
+        Route::post('/lokasi', [ActionController::class, 'storeLokasi'])->name('lokasi.store');
+        Route::post('/lokasi/{id}', [ActionController::class, 'updateLokasi'])->name('lokasi.update');
+        Route::post('/lokasi/{id}/hapus', [ActionController::class, 'deleteLokasi'])->name('lokasi.delete');
         Route::post('/penerima', [ActionController::class, 'storePenerima'])->name('penerima.store');
         Route::post('/pengaturan', [ActionController::class, 'updatePengaturan'])->name('pengaturan.update');
         Route::post('/penerima-kategori', [ActionController::class, 'storePenerimaKat'])->name('penerima-kat.store');
@@ -175,6 +181,8 @@ Route::middleware(['auth', 'aktif'])->group(function () {
 
     // tulis operasional stok, PO, dan harga acuan
     Route::middleware('peran:admin,gizi,dapur,akuntan')->group(function () {
+        Route::post('/stok/item', [ActionController::class, 'storeStokItem'])->name('stok.item.store');
+        Route::post('/stok/item/{id}', [ActionController::class, 'updateStokItem'])->name('stok.item.update');
         Route::post('/stok/mutasi', [ActionController::class, 'storeMutasi'])->name('stok.mutasi');
         Route::post('/po', [ActionController::class, 'buatPo'])->name('po.store');
         Route::post('/po/manual', [ActionController::class, 'storePoManual'])->name('po.manual');
@@ -203,5 +211,9 @@ Route::middleware(['auth', 'aktif'])->group(function () {
         Route::post('/pengguna/{id}', [ActionController::class, 'updateUser'])->name('pengguna.update');
         Route::post('/pengguna/{id}/toggle', [ActionController::class, 'toggleUser'])->name('pengguna.toggle');
         Route::post('/laporan/riwayat/bersihkan', [ActionController::class, 'clearRiwayatUnduhan'])->name('laporan.riwayat.clear');
+        Route::middleware('paket:backup_harian')->group(function () {
+            Route::post('/pengaturan/backup', [ActionController::class, 'createBackup'])->name('pengaturan.backup.create');
+            Route::get('/pengaturan/backup/{file}', [ActionController::class, 'downloadBackup'])->name('pengaturan.backup.download');
+        });
     });
 });
