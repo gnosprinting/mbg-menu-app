@@ -156,11 +156,12 @@ class ExportController extends Controller
             'Komposisi_'.$kat->kode.'_H'.$hari.'.pdf', $kat->kode.' · Hari '.$hari);
     }
 
-    /** Ekspor capaian gizi semua kategori ke PDF. */
+    /** Ekspor capaian gizi semua kategori ke PDF (A4 portrait rapi 1 halaman). */
     public function capaianPdf(Request $r)
     {
         [$kat, $hari] = $this->ctx($r);
         $data = Nutrition::komposisi($kat->id, $hari);
+        $menu = DB::table('menu_hari')->where('siklus_id', Siklus::aktif()->id)->where('hari', $hari)->value('nama') ?? '—';
         $semua = DB::table('kategori')->orderBy('urutan')->get()->map(function ($k) use ($hari) {
             $c = Nutrition::komposisi($k->id, $hari);
             $k->energi = $c['total']['energi'];
@@ -171,8 +172,8 @@ class ExportController extends Controller
             return $k;
         });
 
-        return $this->pdf('exports.capaian', compact('kat', 'hari', 'data', 'semua'),
-            'Capaian_'.$kat->kode.'_H'.$hari.'.pdf', $kat->kode.' · Hari '.$hari);
+        return $this->pdf('exports.capaian', compact('kat', 'hari', 'data', 'semua', 'menu'),
+            'Capaian_'.$kat->kode.'_H'.$hari.'.pdf', $kat->kode.' · Hari '.$hari, 'portrait');
     }
 
     /** Ekspor capaian gizi ke Excel. */

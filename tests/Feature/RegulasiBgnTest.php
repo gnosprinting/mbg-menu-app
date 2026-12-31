@@ -48,7 +48,7 @@ class RegulasiBgnTest extends TestCase
 
     public function test_pagu_and_ui_adapt_between_bgn_2026_and_old_mode(): void
     {
-        $admin = User::where('email', 'admin@wareg.id')->firstOrFail();
+        $gizi = User::where('email', 'rina@wareg.id')->firstOrFail();
         $sd13 = DB::table('kategori')->where('kode', 'SD13')->firstOrFail();
         $smp = DB::table('kategori')->where('kode', 'SMP')->firstOrFail();
 
@@ -56,20 +56,20 @@ class RegulasiBgnTest extends TestCase
         $this->assertSame(8000, Regulasi::paguBahanPerPorsi($sd13));
         $this->assertSame(10000, Regulasi::paguBahanPerPorsi($smp));
 
-        $this->actingAs($admin)->get('/kebutuhan?kategori='.$sd13->id.'&porsi=100')
+        $this->actingAs($gizi)->get('/kebutuhan?kategori='.$sd13->id.'&porsi=100')
             ->assertOk()
             ->assertSee('Rp 8.000 per porsi (BGN 2026)')
             ->assertSee('Komponen Banper SPPG 2026');
 
-        $this->actingAs($admin)->get('/komposisi?kategori='.$sd13->id)
+        $this->actingAs($gizi)->get('/komposisi?kategori='.$sd13->id)
             ->assertOk()
             ->assertSee('Kepatuhan GGL (Perban BGN 5/2026)');
 
-        $this->actingAs($admin)->get('/haccp')
+        $this->actingAs($gizi)->get('/haccp')
             ->assertOk()
             ->assertSee('Kepatuhan SLHS');
 
-        $this->actingAs($admin)->get('/laporan')
+        $this->actingAs($gizi)->get('/laporan')
             ->assertOk()
             ->assertSee('Format Laporan Resmi BGN Terbaru');
 
@@ -78,12 +78,12 @@ class RegulasiBgnTest extends TestCase
         \App\Services\Memo::flush();
         $this->assertSame(10000, Regulasi::paguBahanPerPorsi($sd13));
 
-        $this->actingAs($admin)->get('/kebutuhan?kategori='.$sd13->id.'&porsi=100')
+        $this->actingAs($gizi)->get('/kebutuhan?kategori='.$sd13->id.'&porsi=100')
             ->assertOk()
             ->assertSee('Rp 10.000 per porsi')
             ->assertDontSee('Komponen Banper SPPG 2026');
 
-        $this->actingAs($admin)->get('/laporan')
+        $this->actingAs($gizi)->get('/laporan')
             ->assertOk()
             ->assertDontSee('Format Laporan Resmi BGN Terbaru')
             ->assertSee('Standar Lama');

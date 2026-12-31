@@ -14,7 +14,9 @@ class Akses
     /** Fitur dan role yang boleh memakainya. */
     private const PETA = [
         'menu.lihat' => ['admin', 'gizi', 'dapur', 'pengawas', 'akuntan'],
-        'menu.tulis' => ['admin', 'gizi'],
+        'menu.tulis' => ['gizi'],
+        'gizi.lihat' => ['gizi', 'dapur', 'pengawas', 'akuntan'],
+        'gizi.tulis' => ['gizi'],
         'master.lihat' => ['admin', 'gizi'],
         'master.tulis' => ['admin', 'gizi'],
         'sumber.lihat' => ['admin', 'gizi', 'dapur', 'akuntan'],

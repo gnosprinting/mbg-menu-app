@@ -9,7 +9,7 @@
 <div class="page-top">
   <div><h1>Siklus Menu</h1><p>{{ $siklus->nama }} · pola {{ $pola }} · tampil {{ $jumlah }} hari</p></div>
   <div class="actions">
-    @if($boleh('pengaturan.tulis'))
+    @if($boleh('menu.tulis'))
       <div class="seg">
         @foreach($opsi as $o)
           <form method="post" action="/pengaturan/siklus" style="display:contents">

@@ -118,7 +118,7 @@ class DemoAndHomeTest extends TestCase
         config(['demo.enabled' => true, 'demo.max_writes_per_hour' => 60]);
         RateLimiter::clear('mbg-demo-write:127.0.0.1');
 
-        $admin = User::where('email', 'admin@wareg.id')->firstOrFail();
+        $gizi = User::where('email', 'rina@wareg.id')->firstOrFail();
 
         // Penuhi kuota tabel alergen (batas 25) lalu coba tambah 1 lagi.
         $existing = DB::table('alergen')->count();
@@ -128,7 +128,7 @@ class DemoAndHomeTest extends TestCase
             ]);
         }
 
-        $this->actingAs($admin)
+        $this->actingAs($gizi)
             ->from('/master-alergen')
             ->post('/alergen', [
                 'nama' => 'Alergen Melebihi Batas',

@@ -1,72 +1,138 @@
 <!DOCTYPE html>
 <html lang="id"><head><meta charset="utf-8">
 <style>
-  @page { margin: 18mm 14mm; }
-  body { font-family: "DejaVu Sans", sans-serif; font-size: 9pt; color: #1b1b1b; }
-  .kop { border-bottom: .5mm solid #5B2BE0; padding-bottom: 3mm; margin-bottom: 4mm; }
-  .kop b { font-size: 11pt; color: #0B1020; }
-  .kop small { display: block; font-size: 7.5pt; color: #555; }
-  h1 { font-size: 14pt; color: #4A25C9; margin: 0 0 2mm; }
-  .sub { font-size: 9pt; color: #555; margin: 0 0 5mm; }
-  table { width: 100%; border-collapse: collapse; margin-bottom: 5mm; }
-  th { background: #5B2BE0; color: #fff; font-size: 7.5pt; text-align: left; padding: 2mm 1.5mm; }
-  td { border-bottom: .3mm solid #ddd; padding: 1.6mm 1.5mm; font-size: 8pt; }
-  td.r, th.r { text-align: right; }
-  .cards td { border: 0; padding: 0 2mm 0 0; }
-  .box { border: .3mm solid #ddd; border-radius: 3mm; padding: 3mm; width: 42mm; }
-  .box .lbl { font-size: 7pt; color: #666; }
-  .box .val { font-size: 14pt; font-weight: bold; color: #4A25C9; }
-  .note { font-size: 7.5pt; color: #666; }
+  @page { size: A4 portrait; margin: 9.5mm 12.5mm; }
+  * { box-sizing: border-box; }
+  body { font-family: "DejaVu Sans", sans-serif; font-size: 8pt; color: #1E293B; margin: 0; line-height: 1.3; }
+
+  .kop { border-bottom: 1.5pt solid #5B2BE0; padding-bottom: 2.2mm; margin-bottom: 3mm; }
+  .kop-title { font-size: 11pt; font-weight: bold; color: #0F172A; }
+  .kop-meta { font-size: 7.2pt; color: #475569; margin-top: 0.5mm; }
+
+  .doc-head { margin-bottom: 2.8mm; }
+  h1 { font-size: 13pt; color: #4A25C9; margin: 0 0 0.8mm; letter-spacing: -0.2pt; }
+  .sub { font-size: 7.8pt; color: #475569; margin: 0; }
+  .sub b { color: #0F172A; }
+
+  /* 4 Kartu KPI rata lebar penuh */
+  table.cards { width: 100%; border-collapse: separate; border-spacing: 2.2mm 0; margin: 0 -2.2mm 3.2mm -2.2mm; }
+  table.cards td { width: 25%; border: 0.7pt solid #CBD5E1; border-radius: 2.2mm; padding: 2.2mm 2.6mm; background: #F8FAFC; vertical-align: top; }
+  .c-lbl { font-size: 6.7pt; font-weight: bold; text-transform: uppercase; letter-spacing: 0.3pt; color: #64748B; }
+  .c-val { font-size: 13pt; font-weight: bold; color: #4A25C9; margin: 0.6mm 0 0.4mm; line-height: 1.1; }
+  .c-sub { font-size: 6.8pt; color: #475569; }
+
+  .sec-lbl { font-size: 7.4pt; font-weight: bold; text-transform: uppercase; letter-spacing: 0.4pt; color: #334155; margin: 0 0 1.4mm; }
+
+  table.data { width: 100%; border-collapse: collapse; margin-bottom: 3.2mm; }
+  table.data th { background: #5B2BE0; color: #FFFFFF; font-size: 7.2pt; font-weight: bold; text-align: left; padding: 1.5mm 2.2mm; }
+  table.data td { border-bottom: 0.4pt solid #E2E8F0; padding: 1.15mm 2.2mm; font-size: 7.6pt; color: #1E293B; vertical-align: middle; }
+  table.data tbody tr:nth-child(even) td { background: #F8FAFC; }
+  table.data tr.hl td { background: #F1EBFF !important; font-weight: bold; color: #3B1E9E; }
+  table.data th.r, table.data td.r { text-align: right; }
+  table.data th.c, table.data td.c { text-align: center; }
+
+  .pill { display: inline-block; padding: 0.45mm 2.2mm; border-radius: 99px; font-size: 6.6pt; font-weight: bold; text-transform: uppercase; letter-spacing: 0.25pt; }
+  .p-aman { background: #D1FAE5; color: #065F46; }
+  .p-waspada { background: #FEF3C7; color: #92400E; }
+  .p-kurang { background: #FFE4E6; color: #9F1239; }
+  .p-lebih, .p-tinggi { background: #E0E7FF; color: #3730A3; }
+
+  .foot-row { font-size: 6.8pt; color: #64748B; margin: 0 0 3.2mm; }
+  table.ttd { width: 100%; border-collapse: collapse; page-break-inside: avoid; }
+  table.ttd td { width: 50%; border: 0; text-align: center; font-size: 7.6pt; color: #1E293B; padding: 0 4mm; vertical-align: top; }
+  .ttd-space { height: 11mm; }
 </style></head>
 <body>
   <div class="kop">
-    <b>{{ $kop['nama'] }}</b>@if(!empty($kop['sppg_id']) && !empty($kop['mode_baru'])) · ID: {{ $kop['sppg_id'] }}@endif @if($kop['yayasan']) · {{ $kop['yayasan'] }}@endif
-    <small>{{ collect([$kop['alamat'], $kop['telepon'], $kop['email']])->filter()->implode(' · ') }}</small>
+    <div class="kop-title">
+      {{ $kop['nama'] }}@if(!empty($kop['sppg_id']) && !empty($kop['mode_baru'])) &middot; ID: {{ $kop['sppg_id'] }}@endif @if($kop['yayasan']) &middot; {{ $kop['yayasan'] }}@endif
+    </div>
+    <div class="kop-meta">{{ collect([$kop['alamat'], $kop['telepon'], $kop['email']])->filter()->implode(' · ') }}</div>
   </div>
-  <h1>Capaian Gizi — {{ $kat->nama }}</h1>
-  <p class="sub">Hari {{ $hari }} · kebijakan MBG 25–30% AKG · target dipakai {{ $kop['target_persen'] }}%</p>
+
+  <div class="doc-head">
+    <h1>Laporan Capaian Gizi &mdash; {{ $kat->nama }}</h1>
+    <p class="sub">
+      Hari {{ $hari }}@if(!empty($menu) && $menu !== '—') (<b>{{ $menu }}</b>)@endif &middot; Kebijakan MBG 25&ndash;30% AKG &middot; Target dipakai <b>{{ $kop['target_persen'] }}%</b>
+    </p>
+  </div>
 
   <table class="cards"><tr>
     @foreach([['Energi','energi','kkal'],['Protein','protein','g'],['Lemak','lemak','g'],['Karbohidrat','kh','g']] as [$lbl,$k,$u])
-      <td><div class="box">
-        <div class="lbl">{{ $lbl }}</div>
-        <div class="val">{{ round($data['pct'][$k]) }}%</div>
-        <div class="lbl">{{ number_format($data['total'][$k], $k === 'energi' ? 0 : 1, ',', '.') }} / {{ number_format($data['target'][$k], $k === 'energi' ? 0 : 1, ',', '.') }} {{ $u }}</div>
-      </div></td>
+      <td>
+        <div class="c-lbl">{{ $lbl }}</div>
+        <div class="c-val">{{ round($data['pct'][$k]) }}%</div>
+        <div class="c-sub">{{ number_format($data['total'][$k], $k === 'energi' ? 0 : 1, ',', '.') }} / {{ number_format($data['target'][$k], $k === 'energi' ? 0 : 1, ',', '.') }} {{ $u }}</div>
+      </td>
     @endforeach
   </tr></table>
 
-  <table>
-    <thead><tr><th>Zat gizi</th><th class="r">AKG/hari</th><th class="r">Target {{ $kop['target_persen'] }}%</th><th class="r">Hasil</th><th class="r">Capaian</th></tr></thead>
+  <div class="sec-lbl">1. Rincian Zat Gizi Utama &mdash; {{ $kat->nama }}</div>
+  <table class="data">
+    <thead>
+      <tr>
+        <th style="width:32%">Zat Gizi</th>
+        <th class="r" style="width:17%">AKG / Hari</th>
+        <th class="r" style="width:17%">Target {{ $kop['target_persen'] }}%</th>
+        <th class="r" style="width:17%">Hasil Menu</th>
+        <th class="r" style="width:17%">Capaian</th>
+      </tr>
+    </thead>
     <tbody>
-      @foreach([['Energi','energi','akg_energi',0],['Protein','protein','akg_protein',1],['Lemak','lemak','akg_lemak',1],['Karbohidrat','kh','akg_kh',1]] as [$lbl,$k,$akg,$d])
+      @foreach([['Energi (kkal)','energi','akg_energi',0],['Protein (g)','protein','akg_protein',1],['Lemak (g)','lemak','akg_lemak',1],['Karbohidrat (g)','kh','akg_kh',1]] as [$lbl,$k,$akg,$d])
         <tr>
-          <td>{{ $lbl }}</td>
+          <td><b>{{ $lbl }}</b></td>
           <td class="r">{{ number_format($data['target'][$akg], $d, ',', '.') }}</td>
           <td class="r">{{ number_format($data['target'][$k], $d, ',', '.') }}</td>
           <td class="r">{{ number_format($data['total'][$k], $d, ',', '.') }}</td>
-          <td class="r">{{ round($data['pct'][$k]) }}%</td>
+          <td class="r"><b>{{ round($data['pct'][$k]) }}%</b></td>
         </tr>
       @endforeach
     </tbody>
   </table>
 
-  <table>
-    <thead><tr><th>Kategori</th><th class="r">Energi</th><th class="r">Capaian</th><th class="r">Protein</th><th>Status</th></tr></thead>
+  <div class="sec-lbl">2. Rekap Capaian Seluruh Kategori Penerima (Hari {{ $hari }})</div>
+  <table class="data">
+    <thead>
+      <tr>
+        <th style="width:38%">Kategori Penerima</th>
+        <th class="r" style="width:16%">Energi (kkal)</th>
+        <th class="r" style="width:15%">Protein (g)</th>
+        <th class="r" style="width:14%">Capaian</th>
+        <th class="c" style="width:17%">Status</th>
+      </tr>
+    </thead>
     <tbody>
       @foreach($semua as $k)
-        <tr><td>{{ $k->nama }}</td><td class="r">{{ number_format($k->energi, 0, ',', '.') }}</td>
-          <td class="r">{{ round($k->pct) }}%</td><td class="r">{{ number_format($k->protein, 1, ',', '.') }}</td>
-          <td>{{ ['aman'=>'aman','waspada'=>'waspada','kurang'=>'kurang','lebih'=>'lebih','tinggi'=>'tinggi'][$k->status] ?? $k->status }}</td></tr>
+        @php
+          $st = ['aman'=>'aman','waspada'=>'waspada','kurang'=>'kurang','lebih'=>'lebih','tinggi'=>'tinggi'][$k->status] ?? $k->status;
+          $pillCls = in_array($st, ['aman','waspada','kurang','lebih','tinggi'], true) ? 'p-'.$st : 'p-aman';
+        @endphp
+        <tr class="{{ (int) $k->id === (int) $kat->id ? 'hl' : '' }}">
+          <td>{{ $k->nama }}</td>
+          <td class="r">{{ number_format($k->energi, 0, ',', '.') }}</td>
+          <td class="r">{{ number_format($k->protein, 1, ',', '.') }}</td>
+          <td class="r"><b>{{ round($k->pct) }}%</b></td>
+          <td class="c"><span class="pill {{ $pillCls }}">{{ $st }}</span></td>
+        </tr>
       @endforeach
     </tbody>
   </table>
 
-  <p class="note">Dicetak {{ now()->translatedFormat('j F Y H:i') }} · {{ $kop['nama'] }}.</p>
+  <p class="foot-row">Dicetak {{ now()->translatedFormat('j F Y, H:i') }} &middot; {{ $kop['nama'] }} &middot; Referensi: TKPI 2018 &amp; AKG 2019 (Permenkes 28/2019).</p>
+
   @if(!empty($kop['mode_baru']))
-    <table style="margin-top:7mm;width:100%"><tr>
-      <td style="border:0;text-align:center;width:50%">Mengetahui,<br><b>Kepala SPPG</b><br><br><br>( {{ $kop['kepala_sppg_nama'] ?: '..................................' }} )</td>
-      <td style="border:0;text-align:center;width:50%">Disusun Oleh,<br><b>Ahli Gizi / Pengawas Gizi</b><br><br><br>( {{ $kop['ahli_gizi_nama'] ?: '..................................' }} )</td>
+    <table class="ttd"><tr>
+      <td>
+        Mengetahui,<br><b>Kepala SPPG</b>
+        <div class="ttd-space"></div>
+        ( {{ $kop['kepala_sppg_nama'] ?: '..................................' }} )
+      </td>
+      <td>
+        Disusun Oleh,<br><b>Ahli Gizi / Pengawas Gizi</b>
+        <div class="ttd-space"></div>
+        ( {{ $kop['ahli_gizi_nama'] ?: '..................................' }} )
+      </td>
     </tr></table>
   @endif
 </body></html>

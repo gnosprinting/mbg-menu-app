@@ -100,9 +100,9 @@ class AuditFixesTest extends TestCase
 
     public function test_store_bahan_persists_serat_vit_a_and_vit_b(): void
     {
-        $admin = User::where('email', 'admin@wareg.id')->firstOrFail();
+        $gizi = User::where('email', 'rina@wareg.id')->firstOrFail();
 
-        $this->actingAs($admin)->post('/bahan', [
+        $this->actingAs($gizi)->post('/bahan', [
             'nama' => 'Wortel Uji',
             'kelompok' => 'Sayur',
             'energi' => 36,
@@ -126,11 +126,11 @@ class AuditFixesTest extends TestCase
 
     public function test_master_kategori_formats_trailing_zeros_and_counts_only_active_period(): void
     {
-        $admin = User::where('email', 'admin@wareg.id')->firstOrFail();
+        $gizi = User::where('email', 'rina@wareg.id')->firstOrFail();
         $sd = DB::table('kategori')->where('kode', 'SD13')->firstOrFail();
         DB::table('profil_porsi')->where('kategori_id', $sd->id)->update(['nasi' => 200, 'sayur' => 60]);
 
-        $res = $this->actingAs($admin)->get('/master-kategori');
+        $res = $this->actingAs($gizi)->get('/master-kategori');
         $res->assertOk();
         $res->assertSee('>200<', false);
         $res->assertSee('>60<', false);
@@ -138,27 +138,27 @@ class AuditFixesTest extends TestCase
 
     public function test_alergi_replacement_menu_and_exports_work_without_errors(): void
     {
-        $admin = User::where('email', 'admin@wareg.id')->firstOrFail();
+        $gizi = User::where('email', 'rina@wareg.id')->firstOrFail();
         $pm = DB::table('pm_alergi')->first();
         $this->assertNotNull($pm);
 
-        $this->actingAs($admin)->post('/alergi/pengganti', [
+        $this->actingAs($gizi)->post('/alergi/pengganti', [
             'hari' => 3,
             'pm_alergi_id' => $pm->id,
             'menu_pengganti' => 'Ayam kukus tanpa kulit',
         ])->assertRedirect()->assertSessionHas('ok');
 
-        $this->actingAs($admin)->get('/alergi?hari=3')
+        $this->actingAs($gizi)->get('/alergi?hari=3')
             ->assertOk()
             ->assertSee('Ayam kukus tanpa kulit');
 
         // Invalid kategori falls back safely instead of 500
-        $this->actingAs($admin)->get('/komposisi?kategori=999999')->assertOk();
-        $this->actingAs($admin)->get('/capaian?kategori=999999')->assertOk();
-        $this->actingAs($admin)->get('/kebutuhan?kategori=999999')->assertOk();
+        $this->actingAs($gizi)->get('/komposisi?kategori=999999')->assertOk();
+        $this->actingAs($gizi)->get('/capaian?kategori=999999')->assertOk();
+        $this->actingAs($gizi)->get('/kebutuhan?kategori=999999')->assertOk();
 
         // Global search endpoint
-        $this->actingAs($admin)->get('/cari?q=Beras')
+        $this->actingAs($gizi)->get('/cari?q=Beras')
             ->assertOk()
             ->assertJsonFragment(['jenis' => 'Bahan']);
 
@@ -172,12 +172,12 @@ class AuditFixesTest extends TestCase
             '/export/haccp.pdf', '/export/haccp.xlsx',
             '/export/sisa.pdf', '/export/sisa.xlsx',
         ] as $url) {
-            $this->actingAs($admin)->get($url)->assertOk();
+            $this->actingAs($gizi)->get($url)->assertOk();
         }
 
         // Download history is recorded and shown on /laporan
         $this->assertGreaterThanOrEqual(14, DB::table('riwayat_unduhan')->count());
-        $this->actingAs($admin)->get('/laporan')
+        $this->actingAs($gizi)->get('/laporan')
             ->assertOk()
             ->assertSee('Komposisi_');
     }

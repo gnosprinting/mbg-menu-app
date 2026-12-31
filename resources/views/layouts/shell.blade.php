@@ -82,8 +82,10 @@ if ($poMenungguCount > 0) {
     <div class="nav-label">Utama</div>
     <a class="nav {{ $nav('/') }}" href="/"><i class="fa-solid {{ $I['home'] }}"></i> Beranda</a>
     <a class="nav {{ $nav('siklus') }}" href="/siklus"><i class="fa-solid {{ $I['calendar'] }}"></i> Siklus Menu</a>
-    <a class="nav {{ $nav('komposisi') }}" href="/komposisi"><i class="fa-solid {{ $I['leaf'] }}"></i> Komposisi &amp; Gizi</a>
-    <a class="nav {{ $nav('capaian') }}" href="/capaian"><i class="fa-solid {{ $I['target'] }}"></i> Capaian</a>
+    @if($boleh('gizi.lihat'))
+      <a class="nav {{ $nav('komposisi') }}" href="/komposisi"><i class="fa-solid {{ $I['leaf'] }}"></i> Komposisi &amp; Gizi</a>
+      <a class="nav {{ $nav('capaian') }}" href="/capaian"><i class="fa-solid {{ $I['target'] }}"></i> Capaian</a>
+    @endif
     <a class="nav {{ $nav('kebutuhan') }}" href="/kebutuhan"><i class="fa-solid {{ $I['cart'] }}"></i> Kebutuhan Bahan</a>
 
     <div class="nav-label">Operasional</div>
@@ -101,6 +103,8 @@ if ($poMenungguCount > 0) {
     <div class="nav-label">Data &amp; sistem</div>
     @if($boleh('master.lihat'))
       <a class="nav {{ $nav('master-penerima') }}" href="/master-penerima"><i class="fa-solid {{ $I['users'] }}"></i> Master Penerima</a>
+    @endif
+    @if($boleh('gizi.tulis'))
       <a class="nav {{ $nav('master-bahan') }}" href="/master-bahan"><i class="fa-solid {{ $I['leaf'] }}"></i> Master Bahan</a>
       <a class="nav {{ $nav('master-kategori') }}" href="/master-kategori"><i class="fa-solid {{ $I['target'] }}"></i> Master Kategori</a>
       <a class="nav {{ $nav('master-alergen') }}" href="/master-alergen"><i class="fa-solid {{ $I['alert'] }}"></i> Master Alergen</a>

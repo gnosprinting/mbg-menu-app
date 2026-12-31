@@ -138,6 +138,7 @@
     <div><h3>Pola siklus menu</h3><div class="sub">Menentukan keluarga siklus dan panjang hari yang dipakai seluruh perhitungan</div></div>
     <div class="right"><span class="chip violet">Aktif: {{ $pola }} · {{ $panjang }} hari</span></div>
   </div>
+  @if(\App\Services\Akses::boleh('menu.tulis'))
   <form method="post" action="/pengaturan/siklus">
     @csrf
     <div class="formgrid" style="grid-template-columns:1fr 1fr">
@@ -161,10 +162,15 @@
     </div>
     <button class="btn" style="margin-top:12px">Simpan pola siklus</button>
   </form>
+  @else
+    <div class="footnote" style="margin-top:4px">
+      Siklus aktif sekarang: <b>{{ $siklusAktif->nama }}</b> (pola <b>{{ $pola }}</b> · {{ $panjang }} hari). Perubahan pola siklus &amp; penyusunan menu merupakan wewenang <b>Ahli Gizi</b>.
+    </div>
+  @endif
 </div>
 
 <div class="card" style="margin-top:14px">
-  <div class="card-head"><div><h3>Kategori &amp; target</h3><div class="sub">{{ $kategori->count() }} kategori · ubah di Master Kategori</div></div><div class="right"><a class="link" href="/master-kategori">Buka →</a></div></div>
+  <div class="card-head"><div><h3>Kategori &amp; target</h3><div class="sub">{{ $kategori->count() }} kategori · dikelola Ahli Gizi</div></div>@if(\App\Services\Akses::boleh('gizi.tulis'))<div class="right"><a class="link" href="/master-kategori">Buka →</a></div>@endif</div>
   <div class="table-wrap"><table>
     <thead><tr><th>Kategori</th><th class="num">AKG energi</th><th class="num">AKG protein</th><th class="num">Target energi</th><th class="num">Target protein</th></tr></thead>
     <tbody>

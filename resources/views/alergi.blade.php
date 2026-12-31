@@ -21,7 +21,7 @@
         </select>
       </form>
     @endif
-    @if($boleh('master.lihat'))
+    @if($boleh('gizi.tulis'))
       <a class="btn ghost" href="/master-alergen">Master alergen</a>
     @endif
     <a class="btn ghost" href="/export/alergi.xlsx?hari={{ $hari }}">Excel</a>
@@ -202,7 +202,7 @@
   </div>
 
   <div class="card" style="margin-top:14px">
-    <div class="card-head"><div><h3>Pemeriksaan menu preeklampsia — {{ $jumlah }} hari</h3><div class="sub">Dihitung dari komposisi menu yang berlaku</div></div><div class="right"><a class="link" href="/komposisi?kategori={{ $pre->id ?? '' }}">Lihat komposisi →</a></div></div>
+    <div class="card-head"><div><h3>Pemeriksaan menu preeklampsia — {{ $jumlah }} hari</h3><div class="sub">Dihitung dari komposisi menu yang berlaku</div></div>@if($boleh('gizi.lihat'))<div class="right"><a class="link" href="/komposisi?kategori={{ $pre->id ?? '' }}">Lihat komposisi →</a></div>@endif</div>
     <div class="table-wrap"><table class="tbl-compact">
       <thead><tr><th>Hari</th><th>Menu</th><th class="num">Energi</th><th class="num">Natrium</th><th>Status</th></tr></thead>
       <tbody>

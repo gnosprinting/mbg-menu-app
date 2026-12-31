@@ -142,13 +142,13 @@ class LaunchHardeningTest extends TestCase
 
     public function test_adversarial_extreme_inputs_rejected_with_indonesian_validation(): void
     {
-        $admin = User::where('email', 'admin@wareg.id')->firstOrFail();
+        $gizi = User::where('email', 'rina@wareg.id')->firstOrFail();
         $menuId = DB::table('menu_hari')->value('id');
         $bahanId = DB::table('bahan')->value('id');
         $stokId = DB::table('stok_item')->value('id');
 
         // Gramasi ekstrem 999999 ditolak dengan pesan Bahasa Indonesia (bukan raw key).
-        $resGram = $this->actingAs($admin)->from('/siklus')->post('/menu-bahan', [
+        $resGram = $this->actingAs($gizi)->from('/siklus')->post('/menu-bahan', [
             'menu_hari_id' => $menuId,
             'bahan_id' => $bahanId,
             'peran' => 'pokok',
@@ -159,14 +159,14 @@ class LaunchHardeningTest extends TestCase
         $this->assertStringNotContainsString('validation.', $msgGram);
 
         // Mutasi stok negatif ditolak.
-        $this->actingAs($admin)->from('/stok')->post('/stok/mutasi', [
+        $this->actingAs($gizi)->from('/stok')->post('/stok/mutasi', [
             'stok_item_id' => $stokId,
             'jenis' => 'masuk',
             'qty' => -50,
         ])->assertSessionHasErrors('qty');
 
         // Suhu ekstrem 999999 ditolak dengan pesan Bahasa Indonesia.
-        $resSuhu = $this->actingAs($admin)->from('/haccp?tab=suhu')->post('/haccp/suhu-makanan', [
+        $resSuhu = $this->actingAs($gizi)->from('/haccp?tab=suhu')->post('/haccp/suhu-makanan', [
             'tanggal' => now()->toDateString(),
             'tahap' => 'masak',
             'kategori_menu' => 'Protein Hewani',
@@ -175,6 +175,40 @@ class LaunchHardeningTest extends TestCase
         ]);
         $resSuhu->assertSessionHasErrors('u1_t1');
         $this->assertStringNotContainsString('validation.', session('errors')->first('u1_t1'));
+    }
+
+    public function test_admin_is_blocked_from_menu_creation_and_nutrition_calculation(): void
+    {
+        $admin = User::where('email', 'admin@wareg.id')->firstOrFail();
+        $gizi = User::where('email', 'rina@wareg.id')->firstOrFail();
+        $menuId = DB::table('menu_hari')->value('id');
+        $bahanId = DB::table('bahan')->value('id');
+
+        // Admin tidak boleh membuka halaman perhitungan gizi & master gizi.
+        foreach (['/komposisi', '/capaian', '/master-bahan', '/master-kategori', '/master-alergen'] as $url) {
+            $this->actingAs($admin)->get($url)->assertForbidden();
+        }
+
+        // Admin tidak boleh membuat/mengubah menu, komposisi bahan, pola siklus, atau master bahan/kategori.
+        $this->actingAs($admin)->post('/menu', ['hari' => 1, 'nama' => 'Menu Admin'])->assertForbidden();
+        $this->actingAs($admin)->post('/menu-bahan', ['menu_hari_id' => $menuId, 'bahan_id' => $bahanId, 'peran' => 'pokok', 'gram' => 100])->assertForbidden();
+        $this->actingAs($admin)->post('/pengaturan/siklus', ['pola_siklus' => '5/10', 'panjang_siklus' => 10])->assertForbidden();
+        $this->actingAs($admin)->post('/bahan', ['nama' => 'Bahan Admin', 'kelompok' => 'Sayur', 'energi' => 20, 'protein' => 1, 'lemak' => 0, 'kh' => 4, 'bdd' => 100, 'harga' => 5000])->assertForbidden();
+
+        // Sidebar & halaman /siklus Admin tidak menampilkan tombol Buat Menu maupun link Komposisi/Capaian.
+        $this->actingAs($admin)->get('/siklus')
+            ->assertOk()
+            ->assertDontSee('Buat Menu')
+            ->assertDontSee('Tambah / ubah menu')
+            ->assertDontSee('/komposisi')
+            ->assertDontSee('/capaian');
+
+        // Ahli Gizi tetap memiliki akses penuh untuk buat menu & perhitungan gizi serta cetak Capaian PDF portrait.
+        $this->actingAs($gizi)->get('/komposisi')->assertOk();
+        $this->actingAs($gizi)->get('/capaian')->assertOk();
+        $pdfRes = $this->actingAs($gizi)->get('/export/capaian.pdf');
+        $pdfRes->assertOk()->assertHeader('content-type', 'application/pdf');
+        $this->assertStringStartsWith('%PDF-', $pdfRes->getContent());
     }
 
     public function test_admin_cannot_self_lockout_and_demo_hides_credentials_when_disabled(): void
@@ -213,12 +247,13 @@ class LaunchHardeningTest extends TestCase
         RateLimiter::clear('mbg-demo-write:127.0.0.1');
 
         $admin = User::where('email', 'admin@wareg.id')->firstOrFail();
+        $gizi = User::where('email', 'rina@wareg.id')->firstOrFail();
         $menuId = DB::table('menu_hari')->value('id');
 
         // Vandalisme KOP, regulasi, hapus menu seed, dan tarik harga eksternal diblokir di mode demo.
         $this->actingAs($admin)->from('/pengaturan')->post('/pengaturan', ['sppg_nama' => 'Hacked'])->assertSessionHas('galat');
         $this->actingAs($admin)->from('/pengaturan')->post('/pengaturan/regulasi', ['mode_regulasi' => 'lama'])->assertSessionHas('galat');
-        $this->actingAs($admin)->from('/siklus')->post('/menu/'.$menuId.'/hapus')->assertSessionHas('galat');
+        $this->actingAs($gizi)->from('/siklus')->post('/menu/'.$menuId.'/hapus')->assertSessionHas('galat');
         $this->actingAs($admin)->from('/sumber')->post('/harga-acuan/tarik')->assertSessionHas('galat');
 
         // Upload foto di mode demo tetap mengizinkan pencatatan suhu, tetapi tidak menulis file foto ke disk.

@@ -34,8 +34,6 @@ Route::middleware(['auth', 'aktif'])->group(function () {
     Route::get('/beranda', [PageController::class, 'beranda'])->name('beranda');
     Route::get('/siklus', [PageController::class, 'siklus'])->name('siklus');
     Route::get('/siklus/{id}', [PageController::class, 'siklusDetail'])->name('siklus.detail');
-    Route::get('/komposisi', [PageController::class, 'komposisi'])->name('komposisi');
-    Route::get('/capaian', [PageController::class, 'capaian'])->name('capaian');
     Route::get('/kebutuhan', [PageController::class, 'kebutuhan'])->name('kebutuhan');
     Route::get('/alergi', [PageController::class, 'alergi'])->name('alergi');
     Route::get('/varian', [PageController::class, 'varian'])->name('varian');
@@ -45,13 +43,23 @@ Route::middleware(['auth', 'aktif'])->group(function () {
     Route::get('/sisa', [PageController::class, 'sisa'])->name('sisa');
     Route::get('/cari', [PageController::class, 'cari'])->name('cari');
 
-    // Master data — hanya admin dan ahli gizi.
+    // Perhitungan gizi (Komposisi & Capaian AKG) — dinonaktifkan untuk Admin SPPG (wewenang Ahli Gizi & tim terkait).
+    Route::middleware('peran:gizi,dapur,pengawas,akuntan')->group(function () {
+        Route::get('/komposisi', [PageController::class, 'komposisi'])->name('komposisi');
+        Route::get('/capaian', [PageController::class, 'capaian'])->name('capaian');
+    });
+
+    // Master penerima — admin & ahli gizi.
     Route::get('/master-penerima', [PageController::class, 'masterPenerima'])->middleware('peran:admin,gizi')->name('master-penerima');
     Route::get('/master-penerima/{id}', [PageController::class, 'penerimaDetail'])->middleware('peran:admin,gizi')->name('penerima.detail');
-    Route::get('/master-bahan', [PageController::class, 'masterBahan'])->middleware('peran:admin,gizi')->name('master-bahan');
-    Route::get('/master-bahan/{id}', [PageController::class, 'bahanDetail'])->middleware('peran:admin,gizi')->name('bahan.detail');
-    Route::get('/master-kategori', [PageController::class, 'masterKategori'])->middleware('peran:admin,gizi')->name('master-kategori');
-    Route::get('/master-alergen', [PageController::class, 'masterAlergen'])->middleware('peran:admin,gizi')->name('master-alergen');
+
+    // Master gizi (TKPI, kategori AKG/gramasi, alergen) — khusus Ahli Gizi (dinonaktifkan untuk Admin).
+    Route::middleware('peran:gizi')->group(function () {
+        Route::get('/master-bahan', [PageController::class, 'masterBahan'])->name('master-bahan');
+        Route::get('/master-bahan/{id}', [PageController::class, 'bahanDetail'])->name('bahan.detail');
+        Route::get('/master-kategori', [PageController::class, 'masterKategori'])->name('master-kategori');
+        Route::get('/master-alergen', [PageController::class, 'masterAlergen'])->name('master-alergen');
+    });
     Route::get('/sumber', [PageController::class, 'sumber'])->middleware('peran:admin,gizi,dapur,akuntan')->name('sumber');
     Route::get('/laporan', [PageController::class, 'laporan'])->name('laporan');
     Route::get('/pengguna', [PageController::class, 'pengguna'])->middleware('peran:admin')->name('pengguna');
@@ -95,9 +103,8 @@ Route::middleware(['auth', 'aktif'])->group(function () {
         ->middleware('peran:admin,gizi,akuntan')
         ->name('export.pelaksanaan.pdf');
 
-    // Tulis menu, master, pengaturan, dan data gizi — admin & ahli gizi.
-    Route::middleware('peran:admin,gizi')->group(function () {
-        Route::post('/penerima', [ActionController::class, 'storePenerima'])->name('penerima.store');
+    // Buat menu & kelola perhitungan gizi (TKPI, kategori AKG, alergen, siklus) — khusus Ahli Gizi (dinonaktifkan untuk Admin).
+    Route::middleware('peran:gizi')->group(function () {
         Route::post('/bahan', [ActionController::class, 'storeBahan'])->name('bahan.store');
         Route::post('/menu', [ActionController::class, 'storeMenu'])->name('menu.store');
         Route::post('/menu-bahan', [ActionController::class, 'storeMenuBahan'])->name('menu-bahan.store');
@@ -105,22 +112,27 @@ Route::middleware(['auth', 'aktif'])->group(function () {
         Route::post('/menu-tambahan-3b/{id}/hapus', [ActionController::class, 'deleteTambahan3b'])->name('menu-tambahan.delete');
         Route::post('/pm-alergi', [ActionController::class, 'storePmAlergi'])->name('pm.store');
         Route::post('/alergi/pengganti', [ActionController::class, 'storePenggantiAlergi'])->name('alergi.pengganti');
-        Route::post('/pengaturan', [ActionController::class, 'updatePengaturan'])->name('pengaturan.update');
         Route::post('/pengaturan/siklus', [ActionController::class, 'updateSiklus'])->name('pengaturan.siklus');
         Route::post('/bahan/{id}', [ActionController::class, 'updateBahan'])->name('bahan.update');
         Route::post('/bahan/{id}/hapus', [ActionController::class, 'deleteBahan'])->name('bahan.delete');
         Route::post('/menu/{id}', [ActionController::class, 'updateMenu'])->name('menu.update');
         Route::post('/menu/{id}/hapus', [ActionController::class, 'deleteMenu'])->name('menu.delete');
         Route::post('/menu-bahan/{id}/hapus', [ActionController::class, 'deleteMenuBahan'])->name('menu-bahan.delete');
-        Route::post('/penerima-kategori', [ActionController::class, 'storePenerimaKat'])->name('penerima-kat.store');
-        Route::post('/penerima-kategori/{id}', [ActionController::class, 'updatePenerimaKat'])->name('penerima-kat.update');
-        Route::post('/penerima-kategori/{id}/hapus', [ActionController::class, 'deletePenerimaKat'])->name('penerima-kat.delete');
         Route::post('/kategori', [ActionController::class, 'storeKategori'])->name('kategori.store');
         Route::post('/kategori/{id}', [ActionController::class, 'updateKategori'])->name('kategori.update');
         Route::post('/kategori/{id}/hapus', [ActionController::class, 'deleteKategori'])->name('kategori.delete');
         Route::post('/alergen', [ActionController::class, 'storeAlergen'])->name('alergen.store');
         Route::post('/alergen/{id}', [ActionController::class, 'updateAlergen'])->name('alergen.update');
         Route::post('/alergen/{id}/hapus', [ActionController::class, 'deleteAlergen'])->name('alergen.delete');
+    });
+
+    // Kelola data penerima/sekolah & pengaturan identitas SPPG — admin & ahli gizi.
+    Route::middleware('peran:admin,gizi')->group(function () {
+        Route::post('/penerima', [ActionController::class, 'storePenerima'])->name('penerima.store');
+        Route::post('/pengaturan', [ActionController::class, 'updatePengaturan'])->name('pengaturan.update');
+        Route::post('/penerima-kategori', [ActionController::class, 'storePenerimaKat'])->name('penerima-kat.store');
+        Route::post('/penerima-kategori/{id}', [ActionController::class, 'updatePenerimaKat'])->name('penerima-kat.update');
+        Route::post('/penerima-kategori/{id}/hapus', [ActionController::class, 'deletePenerimaKat'])->name('penerima-kat.delete');
         Route::post('/pengaturan/logo', [ActionController::class, 'uploadLogo'])->name('pengaturan.logo');
     });
 

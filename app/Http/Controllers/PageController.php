@@ -708,8 +708,6 @@ class PageController extends Controller
         $halaman = [
             ['judul' => 'Beranda', 'sub' => 'Ringkasan harian SPPG', 'url' => '/', 'jenis' => 'Halaman'],
             ['judul' => 'Siklus Menu', 'sub' => 'Daftar hari & resep siklus', 'url' => '/siklus', 'jenis' => 'Halaman'],
-            ['judul' => 'Komposisi & Gizi', 'sub' => 'Tabel komposisi TKPI per kategori', 'url' => '/komposisi', 'jenis' => 'Halaman'],
-            ['judul' => 'Capaian Gizi', 'sub' => 'Target AKG & status semua kategori', 'url' => '/capaian', 'jenis' => 'Halaman'],
             ['judul' => 'Kebutuhan Bahan', 'sub' => 'Belanja, BDD, buffer & pagu', 'url' => '/kebutuhan', 'jenis' => 'Halaman'],
             ['judul' => 'Alergi & Varian', 'sub' => 'Deteksi PM alergi & preeklampsia', 'url' => '/alergi', 'jenis' => 'Halaman'],
             ['judul' => 'Stok & PO', 'sub' => 'Stok bahan, mutasi & purchase order', 'url' => '/stok', 'jenis' => 'Halaman'],
@@ -717,8 +715,14 @@ class PageController extends Controller
             ['judul' => 'Sisa Makanan', 'sub' => 'Pemantauan sisa per kelompok pangan', 'url' => '/sisa', 'jenis' => 'Halaman'],
             ['judul' => 'Laporan', 'sub' => 'Ekspor PDF & Excel', 'url' => '/laporan', 'jenis' => 'Halaman'],
         ];
+        if (\App\Services\Akses::boleh('gizi.lihat')) {
+            $halaman[] = ['judul' => 'Komposisi & Gizi', 'sub' => 'Tabel komposisi TKPI per kategori', 'url' => '/komposisi', 'jenis' => 'Halaman'];
+            $halaman[] = ['judul' => 'Capaian Gizi', 'sub' => 'Target AKG & status semua kategori', 'url' => '/capaian', 'jenis' => 'Halaman'];
+        }
         if (\App\Services\Akses::boleh('master.lihat')) {
             $halaman[] = ['judul' => 'Master Penerima', 'sub' => 'Lokasi & jumlah penerima', 'url' => '/master-penerima', 'jenis' => 'Master'];
+        }
+        if (\App\Services\Akses::boleh('gizi.tulis')) {
             $halaman[] = ['judul' => 'Master Bahan', 'sub' => 'Daftar bahan TKPI & harga', 'url' => '/master-bahan', 'jenis' => 'Master'];
             $halaman[] = ['judul' => 'Master Kategori', 'sub' => 'AKG & profil gramasi', 'url' => '/master-kategori', 'jenis' => 'Master'];
             $halaman[] = ['judul' => 'Master Alergen', 'sub' => 'Pemetaan alergen', 'url' => '/master-alergen', 'jenis' => 'Master'];
@@ -746,7 +750,7 @@ class PageController extends Controller
         foreach (DB::table('menu_hari')->where('siklus_id', $siklus->id)->where('nama', 'like', $like)->orderBy('hari')->limit(5)->get() as $m) {
             $hasil[] = ['judul' => 'Hari '.$m->hari.' · '.$m->nama, 'sub' => 'Menu siklus aktif', 'url' => '/siklus/'.$m->id, 'jenis' => 'Menu'];
         }
-        if (\App\Services\Akses::boleh('master.lihat')) {
+        if (\App\Services\Akses::boleh('gizi.tulis')) {
             foreach (DB::table('bahan')->where('nama', 'like', $like)->orderBy('nama')->limit(6)->get() as $b) {
                 $hasil[] = ['judul' => $b->nama, 'sub' => $b->kelompok.' · Rp '.number_format((int) $b->harga, 0, ',', '.').'/'.$b->satuan, 'url' => '/master-bahan/'.$b->id, 'jenis' => 'Bahan'];
             }

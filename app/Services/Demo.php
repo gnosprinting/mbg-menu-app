@@ -22,7 +22,7 @@ class Demo
 {
     /** Akun demo bawaan yang dilindungi dan dapat dipakai login 1-klik. */
     public const ACCOUNTS = [
-        'admin' => ['email' => 'admin@wareg.id', 'nama' => 'Admin SPPG', 'desc' => 'Akses penuh: siklus menu, gizi, mode regulasi BGN 2026/Lama, pengguna, audit, & laporan.'],
+        'admin' => ['email' => 'admin@wareg.id', 'nama' => 'Admin SPPG', 'desc' => 'Tata kelola SPPG: pengguna, penerima, mode regulasi BGN 2026/Lama, stok/PO, HACCP, audit, & laporan (buat menu & hitung gizi khusus Ahli Gizi).'],
         'gizi' => ['email' => 'rina@wareg.id', 'nama' => 'Ahli Gizi', 'desc' => 'Susun siklus menu, cek 30% AKG & GGL, kelola bahan TKPI, alergi & menu pengganti 3B.'],
         'dapur' => ['email' => 'sari@wareg.id', 'nama' => 'Petugas Dapur', 'desc' => 'Catat mutasi stok, terima barang PO, input checklist HACCP & sisa makanan harian.'],
         'pengawas' => ['email' => 'haccp@wareg.id', 'nama' => 'Pengawas HACCP', 'desc' => 'Pantau titik kendali kritis, verifikasi & tutup deviasi HACCP, serta audit sisa pangan.'],
