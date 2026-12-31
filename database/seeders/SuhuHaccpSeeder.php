@@ -131,23 +131,31 @@ class SuhuHaccpSeeder extends Seeder
                     ['tanggal' => $tgl, 'periode' => 'Periode 1', 'jenis_ruang' => 'freezer', 'nama_unit' => 'Freezer 1 (Protein)', 'sesi' => 2, 'jam' => $j2, 'suhu' => $s2, 'libur' => false, 'status' => $s2 <= -18.0 ? 'aman' : 'peringatan', 'catatan' => $s2 > -18.0 ? 'Pintu sering dibuka saat persiapan, termostat dicek' : null, 'created_at' => now(), 'updated_at' => now()],
                 ]);
             }
-            // Contoh 1 hari Chiller & Gudang Kering (SOP.21 RH <= 70%) hari ini
+            // Contoh 1 hari Chiller hari ini
             $hasRh = Schema::hasColumn('suhu_ruang_log', 'kelembapan');
             $chillerRows = [
                 ['tanggal' => $today, 'periode' => 'Periode 1', 'jenis_ruang' => 'chiller', 'nama_unit' => 'Chiller 1 (Protein & Bahan)', 'sesi' => 1, 'jam' => '03:10', 'suhu' => 2.8, 'libur' => false, 'status' => 'aman', 'catatan' => 'Stabil 0–4 °C (Modul 1)', 'created_at' => now(), 'updated_at' => now()],
                 ['tanggal' => $today, 'periode' => 'Periode 1', 'jenis_ruang' => 'chiller', 'nama_unit' => 'Chiller 1 (Protein & Bahan)', 'sesi' => 2, 'jam' => '08:15', 'suhu' => 3.6, 'libur' => false, 'status' => 'aman', 'catatan' => 'Stabil 0–4 °C (Modul 1)', 'created_at' => now(), 'updated_at' => now()],
             ];
+            if ($hasRh) {
+                $chillerRows[0]['kelembapan'] = null;
+                $chillerRows[1]['kelembapan'] = null;
+            }
+            DB::table('suhu_ruang_log')->insert($chillerRows);
+        }
+
+        // 3a. Contoh Log Gudang Kering (SOP.21 RH ≤ 70%) — idempoten meski tabel suhu_ruang_log sudah terisi freezer/chiller
+        if (Schema::hasTable('suhu_ruang_log') && DB::table('suhu_ruang_log')->where('jenis_ruang', 'gudang_kering')->count() === 0) {
+            $hasRh = Schema::hasColumn('suhu_ruang_log', 'kelembapan');
             $keringRows = [
                 ['tanggal' => $today, 'periode' => 'Periode 1', 'jenis_ruang' => 'gudang_kering', 'nama_unit' => 'Gudang Kering Utama (Rak ≥ 15 cm)', 'sesi' => 1, 'jam' => '03:20', 'suhu' => 23.4, 'libur' => false, 'status' => 'aman', 'catatan' => 'Sesuai SOP.21 (≤ 25 °C & RH ≤ 70%, palet plastik)', 'created_at' => now(), 'updated_at' => now()],
                 ['tanggal' => $today, 'periode' => 'Periode 1', 'jenis_ruang' => 'gudang_kering', 'nama_unit' => 'Gudang Kering Utama (Rak ≥ 15 cm)', 'sesi' => 2, 'jam' => '08:20', 'suhu' => 24.1, 'libur' => false, 'status' => 'aman', 'catatan' => 'Sesuai SOP.21 (≤ 25 °C & RH ≤ 70%, palet plastik)', 'created_at' => now(), 'updated_at' => now()],
             ];
             if ($hasRh) {
-                $chillerRows[0]['kelembapan'] = null;
-                $chillerRows[1]['kelembapan'] = null;
                 $keringRows[0]['kelembapan'] = 58.0;
                 $keringRows[1]['kelembapan'] = 62.0;
             }
-            DB::table('suhu_ruang_log')->insert(array_merge($chillerRows, $keringRows));
+            DB::table('suhu_ruang_log')->insert($keringRows);
         }
 
         // 3b. Contoh Log Penerimaan Bahan Baku Modul 1 BGN (SOP.11–SOP.21, SOP.25 & Manual 1)

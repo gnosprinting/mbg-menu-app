@@ -7,6 +7,7 @@ deployment:
     - '/bin/chmod 755 $APP_DIR'
     - 'cd $APP_DIR && $PHP_BIN -d memory_limit=1G $COMP_BIN install --no-dev --optimize-autoloader --no-interaction'
     - 'cd $APP_DIR && $PHP_BIN artisan migrate --force'
+    - 'cd $APP_DIR && $PHP_BIN artisan db:seed --class=SuhuHaccpSeeder --force'
     - 'cd $APP_DIR && ([ -L "$APP_DIR/public/storage" ] || $PHP_BIN artisan storage:link)'
     - 'cd $APP_DIR && $PHP_BIN artisan optimize:clear'
     - 'cd $APP_DIR && $PHP_BIN artisan config:cache'
