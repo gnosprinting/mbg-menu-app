@@ -7,12 +7,13 @@
   $tab = $tab ?? 'checklist';
   $tanggal = $tanggal ?? now()->toDateString();
   $tabLinks = [
-    'checklist' => ['ico' => 'fa-shield-halved', 'lbl' => 'Checklist & SLHS'],
-    'golden'    => ['ico' => 'fa-clock',         'lbl' => 'Golden Hour & FIFO'],
-    'suhu'      => ['ico' => 'fa-temperature-high','lbl' => 'Suhu Makanan (4 Tahap)'],
-    'ruang'     => ['ico' => 'fa-snowflake',     'lbl' => 'Suhu Ruang & Freezer'],
-    'kalibrasi' => ['ico' => 'fa-vial-circle-check','lbl' => 'Kalibrasi & Organoleptik'],
-    'rencana'   => ['ico' => 'fa-file-contract', 'lbl' => 'Rencana HACCP (12 Langkah)'],
+    'checklist'  => ['ico' => 'fa-shield-halved',    'lbl' => 'Checklist & SLHS'],
+    'penerimaan' => ['ico' => 'fa-truck-ramp-box',   'lbl' => 'Penerimaan Bahan (M1)'],
+    'golden'     => ['ico' => 'fa-clock',            'lbl' => 'Golden Hour & FIFO'],
+    'suhu'       => ['ico' => 'fa-temperature-high', 'lbl' => 'Suhu Makanan (4 Tahap)'],
+    'ruang'      => ['ico' => 'fa-snowflake',        'lbl' => 'Suhu Ruang & Gudang'],
+    'kalibrasi'  => ['ico' => 'fa-vial-circle-check','lbl' => 'Kalibrasi & Organoleptik'],
+    'rencana'    => ['ico' => 'fa-file-contract',    'lbl' => 'Rencana HACCP (12 Langkah)'],
   ];
 @endphp
 
@@ -53,6 +54,7 @@
     <p>Keamanan pangan SPPG · Golden Hour, Pilot Project Suhu BGN, SOP Sept 2026 &amp; Rencana HACCP 12 Langkah</p>
   </div>
   <div class="actions">
+    <a class="btn ghost sm" href="/export/penerimaan-bahan.pdf"><i class="fa-solid fa-truck-ramp-box"></i> PDF Penerimaan M1</a>
     <a class="btn ghost sm" href="/export/suhu-harian.pdf?tanggal={{ $tanggal }}&foto=1"><i class="fa-solid fa-file-pdf"></i> PDF Suhu Harian</a>
     <a class="btn ghost sm" href="/export/suhu-ruang.pdf"><i class="fa-solid fa-snowflake"></i> PDF Suhu Ruang</a>
     <a class="btn sm" href="/export/rencana-haccp.pdf"><i class="fa-solid fa-file-contract"></i> PDF Rencana HACCP</a>
@@ -73,6 +75,8 @@
 
 @if($tab === 'checklist')
   @include('haccp._tab_checklist')
+@elseif($tab === 'penerimaan')
+  @include('haccp._tab_penerimaan')
 @elseif($tab === 'golden')
   @include('haccp._tab_golden')
 @elseif($tab === 'suhu')
@@ -85,7 +89,7 @@
   @include('haccp._tab_rencana')
 @endif
 
-@if(in_array($tab, ['suhu', 'ruang', 'kalibrasi'], true))
+@if(in_array($tab, ['penerimaan', 'suhu', 'ruang', 'kalibrasi'], true))
   <script src="/js/suhu-ocr.js?v=3" defer></script>
 @endif
 

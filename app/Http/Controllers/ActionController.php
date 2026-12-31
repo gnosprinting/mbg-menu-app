@@ -142,7 +142,7 @@ class ActionController extends Controller
         return back()->with('ok', 'Bahan ditambahkan ke menu.');
     }
 
-    /** Catat mutasi stok masuk/keluar/opname dan perbarui stok secara atomik. */
+    /** Catat mutasi stok masuk/keluar/opname (beserta opsional FEFO & pemasok) dan perbarui stok secara atomik. */
     public function storeMutasi(Request $r)
     {
         $data = $r->validate([
@@ -150,6 +150,9 @@ class ActionController extends Controller
             'jenis' => 'required|in:masuk,keluar,opname',
             'qty' => 'required|numeric|min:0.01|max:100000',
             'keterangan' => 'nullable|string|max:120',
+            'pemasok' => 'nullable|string|max:120',
+            'tanggal_kedaluwarsa' => 'nullable|date',
+            'tanggal_buka' => 'nullable|date',
         ]);
 
         DB::transaction(function () use ($data) {
@@ -162,12 +165,18 @@ class ActionController extends Controller
                 'opname' => $qty - (float) $item->stok,
             };
 
-            DB::table('stok_mutasi')->insert([
+            $row = [
                 'stok_item_id' => $item->id, 'tanggal' => now()->toDateString(), 'jenis' => $data['jenis'],
                 'qty' => $data['jenis'] === 'opname' ? $delta : $qty,
                 'keterangan' => $data['keterangan'] ?? null,
                 'created_at' => now(), 'updated_at' => now(),
-            ]);
+            ];
+            if (\Illuminate\Support\Facades\Schema::hasColumn('stok_mutasi', 'pemasok')) {
+                $row['pemasok'] = ! empty($data['pemasok']) ? trim((string) $data['pemasok']) : null;
+                $row['tanggal_kedaluwarsa'] = $data['tanggal_kedaluwarsa'] ?? null;
+                $row['tanggal_buka'] = $data['tanggal_buka'] ?? null;
+            }
+            DB::table('stok_mutasi')->insert($row);
 
             DB::table('stok_item')->where('id', $item->id)
                 ->update(['stok' => max(0, (float) $item->stok + $delta), 'updated_at' => now()]);

@@ -64,6 +64,38 @@
   <div class="footnote">Kolom “Dipakai hari ini” adalah estimasi kebutuhan lintas kategori (stok fisik baru berubah saat mutasi/penerimaan PO dicatat). Tombol “Buat PO” mengusulkan pembelian bahan yang stoknya di bawah minimum.</div>
 </div>
 
+@php($fefoList = $fefo['items'] ?? [])
+<div class="card" style="margin-top:14px">
+  <div class="card-head">
+    <div>
+      <h3>Pemantauan Batch FEFO &amp; Kedaluwarsa (Modul 1 BGN · SOP.21)</h3>
+      <div class="sub">First Expired First Out · bahan dengan tanggal kedaluwarsa terdekat wajib digunakan lebih dulu</div>
+    </div>
+    <div class="right">
+      @if(($fefo['expired'] ?? 0) > 0)<span class="chip red">{{ $fefo['expired'] }} kedaluwarsa</span>@endif
+      @if(($fefo['segera'] ?? 0) > 0)<span class="chip orange">{{ $fefo['segera'] }} ≤ 7 hari</span>@endif
+      <a class="link" href="/haccp?tab=penerimaan">Catat Penerimaan M1 →</a>
+    </div>
+  </div>
+  <div class="table-wrap"><table class="tbl-compact">
+    <thead><tr><th>Bahan &amp; Pemasok</th><th>Sumber</th><th>Qty</th><th>Tgl Terima / Buka</th><th>Kedaluwarsa</th><th>Status FEFO</th></tr></thead>
+    <tbody>
+      @forelse($fefoList as $f)
+        <tr>
+          <td><b class="strong">{{ $f['nama'] }}</b><div class="muted" style="font-size:10.5px">{{ $f['pemasok'] }} · {{ $f['komoditas'] }}</div></td>
+          <td><span class="chip sky">{{ $f['sumber'] }}</span></td>
+          <td>{{ $f['qty'] }}</td>
+          <td style="white-space:nowrap">{{ \Illuminate\Support\Carbon::parse($f['tanggal_terima'])->format('d M y') }}@if($f['tanggal_buka']) · Buka {{ \Illuminate\Support\Carbon::parse($f['tanggal_buka'])->format('d/m') }}@endif</td>
+          <td style="white-space:nowrap"><b>{{ \Illuminate\Support\Carbon::parse($f['tanggal_kedaluwarsa'])->translatedFormat('j M Y') }}</b></td>
+          <td><span class="chip {{ $f['badge'] }}">{{ $f['label'] }}</span></td>
+        </tr>
+      @empty
+        <tr><td colspan="6" class="empty">Belum ada batch bertanggal kedaluwarsa. Isi tanggal kedaluwarsa pada form Mutasi Stok atau Tab Penerimaan Modul 1.</td></tr>
+      @endforelse
+    </tbody>
+  </table></div>
+</div>
+
 <div class="grid {{ $boleh('stok.tulis') ? 'g-2' : '' }}" style="margin-top:14px">
   @if($boleh('stok.tulis'))
   <div class="card" id="form-mutasi">
@@ -81,7 +113,14 @@
         </label>
         <label class="field">Qty<input type="number" name="qty" step="0.01" required></label>
       </div>
-      <label class="field" style="margin-top:8px">Keterangan<input type="text" name="keterangan" placeholder="mis. PO-2604-011"></label>
+      <div class="formgrid" style="grid-template-columns:1fr 1fr;margin-top:8px">
+        <label class="field">Pemasok (Opsional)<input type="text" name="pemasok" placeholder="Nama pemasok tertelusur"></label>
+        <label class="field">Tgl Kedaluwarsa / FEFO<input type="date" name="tanggal_kedaluwarsa"></label>
+      </div>
+      <div class="formgrid" style="grid-template-columns:1fr 1fr;margin-top:8px">
+        <label class="field">Tgl Buka Kemasan (Opsional)<input type="date" name="tanggal_buka"></label>
+        <label class="field">Keterangan<input type="text" name="keterangan" placeholder="mis. PO-2604-011"></label>
+      </div>
       <button class="btn" style="width:100%;justify-content:center;margin-top:12px">Simpan mutasi</button>
     </form>
   </div>
@@ -98,7 +137,12 @@
             <td>{{ $m->nama }}</td>
             <td><span class="chip {{ $m->jenis === 'masuk' ? 'green' : ($m->jenis === 'keluar' ? 'orange' : 'violet') }}">{{ $m->jenis }}</span></td>
             <td class="num">{{ $num($m->qty) }} {{ $m->satuan }}</td>
-            <td class="muted">{{ $m->keterangan ?: '—' }}</td>
+            <td class="muted">
+              {{ $m->keterangan ?: '—' }}
+              @if(!empty($m->tanggal_kedaluwarsa))
+                <div style="font-size:10px;color:#5B3BE8">ED: {{ \Illuminate\Support\Carbon::parse($m->tanggal_kedaluwarsa)->format('d/m/y') }}@if(!empty($m->pemasok)) · {{ $m->pemasok }}@endif</div>
+              @endif
+            </td>
           </tr>
         @empty
           <tr><td colspan="5" class="empty">Belum ada mutasi.</td></tr>

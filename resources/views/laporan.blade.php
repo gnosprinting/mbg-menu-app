@@ -157,10 +157,11 @@
   </div>
 
   <div class="card">
-    <div class="card-head"><div><h3>HACCP, Suhu &amp; Rencana 12 Langkah</h3><div class="sub">Pilot Project Suhu BGN, Freezer Periodik &amp; Rencana HACCP</div></div></div>
-    <p class="card-desc">Unduh 3 dokumen PDF resmi keamanan pangan siap TTD (KOP SPPG) plus checklist &amp; sisa makanan.</p>
+    <div class="card-head"><div><h3>HACCP, Penerimaan M1 &amp; Suhu</h3><div class="sub">Modul 1 Bahan Baku, Pilot Project Suhu BGN, Ruang/RH &amp; Rencana HACCP</div></div></div>
+    <p class="card-desc">Unduh 4 dokumen PDF resmi keamanan pangan siap TTD (KOP SPPG) plus checklist &amp; sisa makanan.</p>
     <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:12px">
       @if($bolehKlinis)
+        <a class="btn sm" href="/export/penerimaan-bahan.pdf?foto=1"><i class="fa-solid fa-truck-ramp-box"></i> Penerimaan M1</a>
         <a class="btn sm" href="/export/suhu-harian.pdf?foto=1"><i class="fa-solid fa-file-pdf"></i> Suhu Harian</a>
         <a class="btn sm" href="/export/suhu-ruang.pdf?foto=1"><i class="fa-solid fa-snowflake"></i> Suhu Ruang</a>
         <a class="btn sm" href="/export/rencana-haccp.pdf"><i class="fa-solid fa-file-contract"></i> Rencana HACCP</a>

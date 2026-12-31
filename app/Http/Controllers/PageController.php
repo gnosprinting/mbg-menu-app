@@ -467,8 +467,9 @@ class PageController extends Controller
         $poIds = $po->pluck('id')->all();
         $poItems = empty($poIds) ? collect() : DB::table('po_item')->whereIn('po_id', $poIds)->get()->groupBy('po_id');
         $poUsers = DB::table('users')->pluck('name', 'id');
+        $fefo = \App\Services\SuhuHaccp::fefoAlerts(12);
 
-        return view('stok', compact('items', 'mutasi', 'penerima', 'po', 'poItems', 'poUsers', 'hari', 'jumlah'));
+        return view('stok', compact('items', 'mutasi', 'penerima', 'po', 'poItems', 'poUsers', 'hari', 'jumlah', 'fefo'));
     }
 
     /** Catatan sisa makanan per kelompok pangan dengan filter rentang tanggal. */
@@ -711,7 +712,8 @@ class PageController extends Controller
             ['judul' => 'Kebutuhan Bahan', 'sub' => 'Belanja, BDD, buffer & pagu', 'url' => '/kebutuhan', 'jenis' => 'Halaman'],
             ['judul' => 'Alergi & Varian', 'sub' => 'Deteksi PM alergi & preeklampsia', 'url' => '/alergi', 'jenis' => 'Halaman'],
             ['judul' => 'Stok & PO', 'sub' => 'Stok bahan, mutasi & purchase order', 'url' => '/stok', 'jenis' => 'Halaman'],
-            ['judul' => 'HACCP', 'sub' => 'Checklist titik kendali & deviasi', 'url' => '/haccp', 'jenis' => 'Halaman'],
+            ['judul' => 'HACCP', 'sub' => 'Checklist titik kendali, suhu & deviasi', 'url' => '/haccp', 'jenis' => 'Halaman'],
+            ['judul' => 'Penerimaan Bahan (Modul 1)', 'sub' => 'SOP BGN penerimaan 9 komoditas, BPOM/Halal & FEFO', 'url' => '/haccp?tab=penerimaan', 'jenis' => 'Halaman'],
             ['judul' => 'Sisa Makanan', 'sub' => 'Pemantauan sisa per kelompok pangan', 'url' => '/sisa', 'jenis' => 'Halaman'],
             ['judul' => 'Laporan', 'sub' => 'Ekspor PDF & Excel', 'url' => '/laporan', 'jenis' => 'Halaman'],
         ];

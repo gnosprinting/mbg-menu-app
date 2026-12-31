@@ -22,24 +22,33 @@
     <div class="card-head">
       <div>
         <h3>{{ $rule['label'] }} · Batas Aman {{ $rule['batas_label'] }}</h3>
-        <div class="sub">Pencatatan rutin 2× sehari (dini hari &amp; pagi) · siap cetak TTD Pengawas Gizi &amp; KA SPPG</div>
+        <div class="sub">Standar Modul 1 BGN (SOP.11, SOP.20, SOP.21) &amp; SOP #22/#38 · pencatatan 2× sehari siap cetak TTD</div>
       </div>
       <div class="right"><span class="chip violet">{{ $laporanRuang['rows']->count() }} catatan</span></div>
     </div>
 
+    @if($jenisRuang === 'gudang_kering')
+      <div class="alert info" style="margin-bottom:10px;font-size:11.5px">
+        <b>SOP.21 Gudang Kering:</b> Suhu wajib <b>≤ 25 °C</b>, kelembapan <b>RH ≤ 70%</b>, rak/palet jarak <b>≥ 15 cm dari lantai</b> (<b>dilarang</b> palet kayu/triplek &amp; campur bahan kimia), terapkan FIFO/FEFO.
+      </div>
+    @endif
+
     <div class="table-wrap"><table class="tbl-compact">
-      <thead><tr><th>Hari, Tanggal</th><th>Unit / Sesi</th><th>Jam</th><th>Suhu (°C)</th><th>Foto</th><th>Status CCP</th>@if($boleh('haccp.tulis'))<th></th>@endif</tr></thead>
+      <thead><tr><th>Hari, Tanggal</th><th>Unit / Sesi</th><th>Jam</th><th>Suhu / RH</th><th>Foto</th><th>Status CCP</th>@if($boleh('haccp.tulis'))<th></th>@endif</tr></thead>
       <tbody>
         @forelse($laporanRuang['rows'] as $r)
           <tr>
             <td style="white-space:nowrap">{{ \Illuminate\Support\Carbon::parse($r->tanggal)->translatedFormat('l, j M Y') }}</td>
             <td><b class="strong">{{ $r->nama_unit }}</b> <span class="muted">· Cek {{ $r->sesi }}</span></td>
             <td>{{ $r->libur ? '—' : ($r->jam ?: '—') }}</td>
-            <td>
+            <td style="white-space:nowrap">
               @if($r->libur)
                 <span class="chip sky">LIBUR</span>
               @else
                 <b>{{ number_format((float)$r->suhu, 1, ',', '.') }} °C</b>
+                @if(isset($r->kelembapan) && $r->kelembapan !== null)
+                  <div class="muted" style="font-size:10.5px;{{ (float)$r->kelembapan > 70 ? 'color:#DC2626;font-weight:700' : '' }}">RH {{ number_format((float)$r->kelembapan, 0, ',', '.') }}%</div>
+                @endif
               @endif
             </td>
             <td>
@@ -103,6 +112,10 @@
       </div>
       <span class="ocr-status" id="ruang-ocr-status"></span>
 
+      <label class="field" id="ruang-rh-wrap" style="margin-top:8px">Kelembapan (% RH · batas ≤ 70% untuk Gudang Kering SOP.21)
+        <input type="text" inputmode="decimal" name="kelembapan" id="ruang-rh" placeholder="mis. 58 (opsional selain gudang kering)">
+      </label>
+
       <label style="display:flex;align-items:center;gap:7px;margin-top:10px;font-size:12px;font-weight:600">
         <input type="checkbox" name="libur" value="1"> Tandai hari ini LIBUR operasional
       </label>
@@ -113,3 +126,16 @@
   </div>
   @endif
 </div>
+
+<script>
+(function () {
+  var sel = document.getElementById('ruang-jenis');
+  var rhWrap = document.getElementById('ruang-rh-wrap');
+  if (!sel || !rhWrap) return;
+  function syncRh() {
+    rhWrap.style.borderColor = sel.value === 'gudang_kering' ? '#7B4DFF' : '';
+  }
+  sel.addEventListener('change', syncRh);
+  syncRh();
+})();
+</script>

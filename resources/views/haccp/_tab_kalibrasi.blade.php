@@ -138,7 +138,15 @@
           <tr>
             <td style="white-space:nowrap">
               {{ \Illuminate\Support\Carbon::parse($o->tanggal)->translatedFormat('j M Y') }}
-              <div class="muted" style="font-size:10.5px">{{ str_replace('_', ' ', ucfirst($o->tahap)) }} · {{ $o->lokasi_nama }}</div>
+              @php
+                $tahapOrgLbl = [
+                  'saat_penerimaan' => 'Saat Penerimaan Bahan (Modul 1)',
+                  'sebelum_antar' => 'Sebelum Pengantaran (SPPG)',
+                  'saat_tiba' => 'Saat Tiba (Sekolah)',
+                  'sebelum_konsumsi' => 'Sebelum Dikonsumsi',
+                ][$o->tahap] ?? str_replace('_', ' ', ucfirst($o->tahap));
+              @endphp
+              <div class="muted" style="font-size:10.5px">{{ $tahapOrgLbl }} · {{ $o->lokasi_nama }}</div>
             </td>
             <td class="strong">{{ $o->nama_makanan }}</td>
             <td style="white-space:nowrap"><b>{{ $o->skor_warna }}</b> / <b>{{ $o->skor_aroma }}</b> / <b>{{ $o->skor_rasa }}</b> / <b>{{ $o->skor_tekstur }}</b></td>
@@ -161,7 +169,8 @@
         <label class="field">Tanggal<input type="date" name="tanggal" value="{{ now()->toDateString() }}" required></label>
         <label class="field">Tahap Uji
           <select name="tahap">
-            <option value="sebelum_antar">Sebelum Pengantaran (SPPG)</option>
+            <option value="saat_penerimaan">Saat Penerimaan Bahan Baku (Modul 1)</option>
+            <option value="sebelum_antar" selected>Sebelum Pengantaran (SPPG)</option>
             <option value="saat_tiba">Saat Tiba (Sekolah/Posyandu)</option>
             <option value="sebelum_konsumsi">Sebelum Dikonsumsi</option>
           </select>

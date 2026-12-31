@@ -46,6 +46,7 @@ class Demo
         'haccp.gh.delete' => 'Penghapusan jadwal Golden Hour contoh dinonaktifkan pada mode demo.',
         'haccp.suhu.delete' => 'Penghapusan log suhu contoh dinonaktifkan pada mode demo.',
         'haccp.ruang.delete' => 'Penghapusan log suhu ruang contoh dinonaktifkan pada mode demo.',
+        'haccp.penerimaan.delete' => 'Penghapusan log penerimaan bahan baku contoh dinonaktifkan pada mode demo.',
         'haccp.template.toggle' => 'Nonaktifkan template checklist SOP dikunci pada mode demo.',
     ];
 
@@ -70,6 +71,7 @@ class Demo
         'alergen.store' => ['table' => 'alergen', 'max' => 25, 'label' => 'alergen'],
         'stok.mutasi' => ['table' => 'stok_mutasi', 'max' => 60, 'label' => 'mutasi stok'],
         'haccp.gh.store' => ['table' => 'golden_hour_batch', 'max' => 25, 'label' => 'jadwal Golden Hour'],
+        'haccp.penerimaan.store' => ['table' => 'penerimaan_bahan_log', 'max' => 100, 'label' => 'log penerimaan bahan (Modul 1)'],
         'haccp.suhu.store' => ['table' => 'suhu_makanan_log', 'max' => 120, 'label' => 'log suhu makanan'],
         'haccp.distribusi.store' => ['table' => 'suhu_distribusi_log', 'max' => 60, 'label' => 'log distribusi'],
         'haccp.ruang.store' => ['table' => 'suhu_ruang_log', 'max' => 120, 'label' => 'log suhu ruang/freezer'],

@@ -131,10 +131,84 @@ class SuhuHaccpSeeder extends Seeder
                     ['tanggal' => $tgl, 'periode' => 'Periode 1', 'jenis_ruang' => 'freezer', 'nama_unit' => 'Freezer 1 (Protein)', 'sesi' => 2, 'jam' => $j2, 'suhu' => $s2, 'libur' => false, 'status' => $s2 <= -18.0 ? 'aman' : 'peringatan', 'catatan' => $s2 > -18.0 ? 'Pintu sering dibuka saat persiapan, termostat dicek' : null, 'created_at' => now(), 'updated_at' => now()],
                 ]);
             }
-            // Contoh 1 hari Chiller hari ini
-            DB::table('suhu_ruang_log')->insert([
-                ['tanggal' => $today, 'periode' => 'Periode 1', 'jenis_ruang' => 'chiller', 'nama_unit' => 'Chiller 1 (Sayur & Bahan)', 'sesi' => 1, 'jam' => '03:10', 'suhu' => 2.8, 'libur' => false, 'status' => 'aman', 'catatan' => 'Stabil 0–4 °C', 'created_at' => now(), 'updated_at' => now()],
-                ['tanggal' => $today, 'periode' => 'Periode 1', 'jenis_ruang' => 'chiller', 'nama_unit' => 'Chiller 1 (Sayur & Bahan)', 'sesi' => 2, 'jam' => '08:15', 'suhu' => 3.6, 'libur' => false, 'status' => 'aman', 'catatan' => 'Stabil 0–4 °C', 'created_at' => now(), 'updated_at' => now()],
+            // Contoh 1 hari Chiller & Gudang Kering (SOP.21 RH <= 70%) hari ini
+            $hasRh = Schema::hasColumn('suhu_ruang_log', 'kelembapan');
+            $chillerRows = [
+                ['tanggal' => $today, 'periode' => 'Periode 1', 'jenis_ruang' => 'chiller', 'nama_unit' => 'Chiller 1 (Protein & Bahan)', 'sesi' => 1, 'jam' => '03:10', 'suhu' => 2.8, 'libur' => false, 'status' => 'aman', 'catatan' => 'Stabil 0–4 °C (Modul 1)', 'created_at' => now(), 'updated_at' => now()],
+                ['tanggal' => $today, 'periode' => 'Periode 1', 'jenis_ruang' => 'chiller', 'nama_unit' => 'Chiller 1 (Protein & Bahan)', 'sesi' => 2, 'jam' => '08:15', 'suhu' => 3.6, 'libur' => false, 'status' => 'aman', 'catatan' => 'Stabil 0–4 °C (Modul 1)', 'created_at' => now(), 'updated_at' => now()],
+            ];
+            $keringRows = [
+                ['tanggal' => $today, 'periode' => 'Periode 1', 'jenis_ruang' => 'gudang_kering', 'nama_unit' => 'Gudang Kering Utama (Rak ≥ 15 cm)', 'sesi' => 1, 'jam' => '03:20', 'suhu' => 23.4, 'libur' => false, 'status' => 'aman', 'catatan' => 'Sesuai SOP.21 (≤ 25 °C & RH ≤ 70%, palet plastik)', 'created_at' => now(), 'updated_at' => now()],
+                ['tanggal' => $today, 'periode' => 'Periode 1', 'jenis_ruang' => 'gudang_kering', 'nama_unit' => 'Gudang Kering Utama (Rak ≥ 15 cm)', 'sesi' => 2, 'jam' => '08:20', 'suhu' => 24.1, 'libur' => false, 'status' => 'aman', 'catatan' => 'Sesuai SOP.21 (≤ 25 °C & RH ≤ 70%, palet plastik)', 'created_at' => now(), 'updated_at' => now()],
+            ];
+            if ($hasRh) {
+                $chillerRows[0]['kelembapan'] = null;
+                $chillerRows[1]['kelembapan'] = null;
+                $keringRows[0]['kelembapan'] = 58.0;
+                $keringRows[1]['kelembapan'] = 62.0;
+            }
+            DB::table('suhu_ruang_log')->insert(array_merge($chillerRows, $keringRows));
+        }
+
+        // 3b. Contoh Log Penerimaan Bahan Baku Modul 1 BGN (SOP.11–SOP.21, SOP.25 & Manual 1)
+        if (Schema::hasTable('penerimaan_bahan_log') && DB::table('penerimaan_bahan_log')->count() === 0) {
+            DB::table('penerimaan_bahan_log')->insert([
+                [
+                    'tanggal' => $today, 'waktu' => '04:40', 'po_id' => null, 'stok_item_id' => null,
+                    'komoditas' => 'daging_unggas', 'nama_bahan' => 'Daging ayam dada segar tanpa tulang',
+                    'pemasok' => 'RPU Halal Sejahtera', 'qty' => 45, 'satuan' => 'kg', 'sesuai_po' => true,
+                    'kondisi_suhu' => 'segar', 'suhu_terima' => 2.4, 'organoleptik' => 'baik',
+                    'catatan_organoleptik' => 'Warna merah muda cerah, kenyal, tidak bau asam/lendir',
+                    'izin_edar' => 'NKV-6372-014', 'halal_ok' => true, 'kemasan_utuh' => true,
+                    'bebas_bahaya_kimia' => true, 'wadah_food_grade' => true,
+                    'tanggal_produksi' => $today, 'tanggal_kedaluwarsa' => now()->addDays(2)->toDateString(), 'tanggal_buka' => null,
+                    'checklist_json' => json_encode(['tidak_dicuci_sebelum_simpan', 'bukan_bekas_beku']),
+                    'status' => 'diterima', 'dilaporkan_pemasok' => false, 'foto' => null,
+                    'catatan' => 'Sesuai SOP.18 (0–4 °C), langsung masuk chiller tanpa dicuci',
+                    'petugas' => 'Pengawas HACCP', 'user_id' => null, 'created_at' => now(), 'updated_at' => now(),
+                ],
+                [
+                    'tanggal' => $today, 'waktu' => '04:55', 'po_id' => null, 'stok_item_id' => null,
+                    'komoditas' => 'telur', 'nama_bahan' => 'Telur ayam ras segar',
+                    'pemasok' => 'Peternakan Mandiri Banjar', 'qty' => 30, 'satuan' => 'kg', 'sesuai_po' => true,
+                    'kondisi_suhu' => 'ruang', 'suhu_terima' => 23.5, 'organoleptik' => 'baik',
+                    'catatan_organoleptik' => 'Cangkang utuh, tidak retak/pecah, bebas bau',
+                    'izin_edar' => null, 'halal_ok' => true, 'kemasan_utuh' => true,
+                    'bebas_bahaya_kimia' => true, 'wadah_food_grade' => true,
+                    'tanggal_produksi' => null, 'tanggal_kedaluwarsa' => now()->addDays(12)->toDateString(), 'tanggal_buka' => null,
+                    'checklist_json' => json_encode(['dry_cleaning_telur', 'pindah_egg_tray']),
+                    'status' => 'diterima', 'dilaporkan_pemasok' => false, 'foto' => null,
+                    'catatan' => 'Dry cleaning (tidak dicuci air), dipindah ke egg tray plastik bersih SPPG (SOP.19)',
+                    'petugas' => 'Petugas Dapur', 'user_id' => null, 'created_at' => now(), 'updated_at' => now(),
+                ],
+                [
+                    'tanggal' => $today, 'waktu' => '05:10', 'po_id' => null, 'stok_item_id' => null,
+                    'komoditas' => 'susu_uht', 'nama_bahan' => 'Susu UHT Full Cream Plain 125 ml',
+                    'pemasok' => 'Distributor Pangan Nusantara', 'qty' => 600, 'satuan' => 'kotak', 'sesuai_po' => true,
+                    'kondisi_suhu' => 'ruang', 'suhu_terima' => 21.0, 'organoleptik' => 'baik',
+                    'catatan_organoleptik' => 'Kemasan tetra pack utuh rapat, tidak menggembung/bocor',
+                    'izin_edar' => 'BPOM RI MD 400810012345', 'halal_ok' => true, 'kemasan_utuh' => true,
+                    'bebas_bahaya_kimia' => true, 'wadah_food_grade' => true,
+                    'tanggal_produksi' => now()->subDays(20)->toDateString(), 'tanggal_kedaluwarsa' => now()->addDays(90)->toDateString(), 'tanggal_buka' => null,
+                    'checklist_json' => json_encode(['full_cream_plain']),
+                    'status' => 'diterima', 'dilaporkan_pemasok' => false, 'foto' => null,
+                    'catatan' => 'Full cream plain sesuai SOP.20, simpan ruang sejuk 18–24 °C (FEFO)',
+                    'petugas' => 'Ahli Gizi', 'user_id' => null, 'created_at' => now(), 'updated_at' => now(),
+                ],
+                [
+                    'tanggal' => $today, 'waktu' => '05:20', 'po_id' => null, 'stok_item_id' => null,
+                    'komoditas' => 'olahan_non_kemasan', 'nama_bahan' => 'Tahu putih segar',
+                    'pemasok' => 'UMKM Tahu Murni Berkah (Tersertifikasi)', 'qty' => 25, 'satuan' => 'kg', 'sesuai_po' => true,
+                    'kondisi_suhu' => 'chiller', 'suhu_terima' => 3.2, 'organoleptik' => 'baik',
+                    'catatan_organoleptik' => 'Putih alami, aroma kedelai segar, tekstur padat wajar, bebas formalin',
+                    'izin_edar' => 'PIRT-2156372010012-26', 'halal_ok' => true, 'kemasan_utuh' => true,
+                    'bebas_bahaya_kimia' => true, 'wadah_food_grade' => true,
+                    'tanggal_produksi' => $today, 'tanggal_kedaluwarsa' => now()->addDays(3)->toDateString(), 'tanggal_buka' => null,
+                    'checklist_json' => json_encode(['pemasok_tertelusur']),
+                    'status' => 'diterima', 'dilaporkan_pemasok' => false, 'foto' => null,
+                    'catatan' => 'Dipindah ke wadah food grade tertutup berlabel tanggal, simpan chiller 0–4 °C (Manual 1)',
+                    'petugas' => 'Pengawas HACCP', 'user_id' => null, 'created_at' => now(), 'updated_at' => now(),
+                ],
             ]);
         }
 
@@ -175,8 +249,8 @@ class SuhuHaccpSeeder extends Seeder
         // 7. Template 12 Titik Checklist Otomatis HACCP (SOP BGN 2026 & Perban BGN 4/2026)
         if (Schema::hasTable('haccp_checklist_template') && DB::table('haccp_checklist_template')->count() === 0) {
             $templates = [
-                [1, 'CCP 1', 'Penerimaan Bahan Baku', 'Dingin ≤ 4 °C, beku ≤ -18 °C, kemasan utuh, tidak kedaluwarsa, bebas formalin/boraks', null],
-                [2, 'CCP 2', 'Penyimpanan Chiller & Freezer', 'Chiller 0–4 °C (maks 5 °C), Freezer ≤ -18 °C, FIFO/FEFO', 'suhu_ruang'],
+                [1, 'CCP 1', 'Penerimaan Bahan Baku', 'Segar/Chiller 0–4 °C, Beku ≤ -18 °C, UHT plain 18–24 °C, BPOM/PIRT & Halal, kemasan utuh, bebas formalin/boraks/Rhodamin B (Modul 1 BGN)', 'penerimaan'],
+                [2, 'CCP 2', 'Penyimpanan Chiller & Freezer', 'Chiller 0–4 °C, Freezer ≤ -18 °C, Sayur daun 5–7 °C, Umbi 15–21 °C, Gudang kering ≤ 25 °C & RH ≤ 70% (rak ≥ 15 cm non-kayu), FIFO/FEFO', 'suhu_ruang'],
                 [3, 'CCP 3', 'Pemasakan (Suhu Inti)', 'Suhu inti masakan matang ≥ 75 °C (unggas/daging min 74 °C, ikan ≥ 63 °C)', 'suhu_masak'],
                 [4, 'CCP 4', 'Pendinginan Makanan (Resting)', 'Ruang AC < 20 °C, durasi ≤ 60 mnt, siap porsi di 63–65 °C', 'suhu_pendinginan'],
                 [5, 'CCP 5', 'Pemorsian & Pelabelan Ompreng', 'Suhu ≥ 60 °C, ruang ≤ 30 °C, APD lengkap, segel ≥ 7×5 cm + jam batas & alergi', 'suhu_pemorsian'],

@@ -89,6 +89,7 @@ Route::middleware(['auth', 'aktif'])->group(function () {
         Route::get('/export/haccp.xlsx', [ExportController::class, 'haccpXlsx'])->name('export.haccp.xlsx');
         Route::get('/export/suhu-harian.pdf', [HaccpExportController::class, 'suhuHarianPdf'])->name('export.suhu-harian.pdf');
         Route::get('/export/suhu-ruang.pdf', [HaccpExportController::class, 'suhuRuangPdf'])->name('export.suhu-ruang.pdf');
+        Route::get('/export/penerimaan-bahan.pdf', [HaccpExportController::class, 'penerimaanBahanPdf'])->name('export.penerimaan-bahan.pdf');
         Route::get('/export/rencana-haccp.pdf', [HaccpExportController::class, 'rencanaHaccpPdf'])->name('export.rencana-haccp.pdf');
     });
 
@@ -140,6 +141,8 @@ Route::middleware(['auth', 'aktif'])->group(function () {
     Route::middleware('peran:admin,gizi,dapur,pengawas')->group(function () {
         Route::post('/haccp', [ActionController::class, 'storeHaccp'])->name('haccp.store');
         Route::post('/haccp/checklist-batch', [HaccpController::class, 'storeChecklistBatch'])->name('haccp.checklist.batch');
+        Route::post('/haccp/penerimaan', [HaccpController::class, 'storePenerimaan'])->name('haccp.penerimaan.store');
+        Route::post('/haccp/penerimaan/{id}/hapus', [HaccpController::class, 'deletePenerimaan'])->name('haccp.penerimaan.delete');
         Route::post('/haccp/golden-hour', [HaccpController::class, 'storeGoldenHour'])->name('haccp.gh.store');
         Route::post('/haccp/golden-hour/{id}/hapus', [HaccpController::class, 'deleteGoldenHour'])->name('haccp.gh.delete');
         Route::post('/haccp/suhu-makanan', [HaccpController::class, 'storeSuhuMakanan'])->name('haccp.suhu.store');

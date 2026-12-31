@@ -101,7 +101,25 @@ class HaccpExportController extends Controller
         );
     }
 
-    /** PDF C — Dokumen Induk Rencana HACCP 12 Langkah Otomatis (Codex 2022 + Perban BGN 4/2026). */
+    /** PDF C — Laporan Penerimaan & Kepatuhan Bahan Baku (Modul 1 BGN: SOP.11–SOP.21 & Manual 1). */
+    public function penerimaanBahanPdf(Request $r)
+    {
+        $dari = SuhuHaccp::safeDate($r->input('dari'), now()->subDays(13)->toDateString());
+        $sampai = SuhuHaccp::safeDate($r->input('sampai'), now()->toDateString());
+        $kom = array_key_exists((string) $r->komoditas, SuhuHaccp::MODUL1_KOMODITAS) ? (string) $r->komoditas : null;
+        $includeFoto = $r->input('foto', '1') !== '0';
+        $laporan = SuhuHaccp::dataLaporanPenerimaan($dari, $sampai, $includeFoto, $kom);
+
+        return $this->renderPdf(
+            'exports.penerimaan_bahan',
+            ['laporan' => $laporan, 'includeFoto' => $includeFoto],
+            'Laporan_Penerimaan_Bahan_Modul1_'.$dari.'_sd_'.$sampai.'.pdf',
+            'Penerimaan Bahan M1 · '.$dari.' s/d '.$sampai,
+            'landscape'
+        );
+    }
+
+    /** PDF D — Dokumen Induk Rencana HACCP 12 Langkah Otomatis (Codex 2022 + Perban BGN 4/2026). */
     public function rencanaHaccpPdf(Request $r)
     {
         $siklusId = $r->filled('siklus_id') ? (int) $r->siklus_id : null;

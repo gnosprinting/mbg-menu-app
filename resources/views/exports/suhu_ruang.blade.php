@@ -27,6 +27,7 @@
 <body>
 @php
   $rule = $laporan['rule'];
+  $showRh = $laporan['jenisRuang'] === 'gudang_kering' || $laporan['rows']->contains(fn($x) => isset($x->kelembapan) && $x->kelembapan !== null);
 @endphp
 
 <table class="kop">
@@ -49,7 +50,7 @@
 <table class="meta">
   <tr>
     <td style="width:18%"><b>Unit / Lokasi</b></td><td style="width:32%">: {{ $laporan['namaUnit'] }}</td>
-    <td style="width:18%"><b>Standar Batas</b></td><td style="width:32%">: {{ $rule['batas_label'] }} (SOP BGN #22 / #38)</td>
+    <td style="width:18%"><b>Standar Batas</b></td><td style="width:32%">: {{ $rule['batas_label'] }} (Modul 1 BGN &amp; SOP #22/#38)</td>
   </tr>
 </table>
 
@@ -60,6 +61,9 @@
       <th style="width:14mm">Sesi</th>
       <th style="width:14mm">Jam</th>
       <th style="width:18mm">Suhu (°C)</th>
+      @if($showRh)
+        <th style="width:15mm">RH (%)</th>
+      @endif
       <th style="width:20mm">Status</th>
       @if($includeFoto)<th style="width:24mm">Foto</th>@endif
       <th>Catatan / Tindakan</th>
@@ -78,6 +82,13 @@
             <b>{{ number_format((float)$r->suhu, 1, ',', '.') }} °C</b>
           @endif
         </td>
+        @if($showRh)
+          <td class="c">
+            @if(!$r->libur && isset($r->kelembapan) && $r->kelembapan !== null)
+              <b style="{{ (float)$r->kelembapan > 70 ? 'color:#991B1B' : '' }}">{{ number_format((float)$r->kelembapan, 0, ',', '.') }}%</b>
+            @else — @endif
+          </td>
+        @endif
         <td class="c">
           @if($r->libur)
             <span class="badge b-libur">LIBUR</span>
@@ -93,14 +104,14 @@
         <td>{{ $r->catatan ?: '—' }}</td>
       </tr>
     @empty
-      <tr><td colspan="{{ $includeFoto ? 7 : 6 }}" class="c">Belum ada catatan suhu ruang pada periode ini.</td></tr>
+      <tr><td colspan="{{ ($includeFoto ? 7 : 6) + ($showRh ? 1 : 0) }}" class="c">Belum ada catatan suhu ruang pada periode ini.</td></tr>
     @endforelse
   </tbody>
 </table>
 
 <table class="ttd">
   <tr>
-    <td><b>PENGAWAS GIZI</b><br><br><br><br>( {{ $kop['ahli_gizi_nama'] ?: '........................................' }} )</td>
+    <td>&nbsp;<br><b>PENGAWAS GIZI</b><br><br><br><br>( {{ $kop['ahli_gizi_nama'] ?: '........................................' }} )</td>
     <td>Mengetahui,<br><b>KA SPPG</b><br><br><br><br>( {{ $kop['kepala_sppg_nama'] ?: '........................................' }} )</td>
   </tr>
 </table>

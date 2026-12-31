@@ -53,7 +53,7 @@ class SuhuHaccpModuleTest extends TestCase
     {
         $gizi = User::where('email', 'rina@wareg.id')->firstOrFail();
 
-        foreach (['checklist', 'golden', 'suhu', 'ruang', 'kalibrasi', 'rencana'] as $tab) {
+        foreach (['checklist', 'penerimaan', 'golden', 'suhu', 'ruang', 'kalibrasi', 'rencana'] as $tab) {
             $this->actingAs($gizi)
                 ->get('/haccp?tab='.$tab)
                 ->assertStatus(200);
@@ -187,8 +187,10 @@ class SuhuHaccpModuleTest extends TestCase
         $admin = User::where('email', 'admin@wareg.id')->firstOrFail();
 
         foreach ([
+            '/export/penerimaan-bahan.pdf?foto=0',
             '/export/suhu-harian.pdf?foto=0',
             '/export/suhu-ruang.pdf?jenis=freezer&foto=0',
+            '/export/suhu-ruang.pdf?jenis=gudang_kering&foto=0',
             '/export/rencana-haccp.pdf',
         ] as $url) {
             $res = $this->actingAs($admin)->get($url);
@@ -196,6 +198,10 @@ class SuhuHaccpModuleTest extends TestCase
             $res->assertHeader('content-type', 'application/pdf');
             $this->assertStringStartsWith('%PDF-', $res->getContent(), "PDF header missing for {$url}");
         }
+
+        // RBAC: Akuntan tidak boleh mengunduh PDF Penerimaan Bahan (klinis/HACCP)
+        $akuntan = User::where('email', 'akuntan@wareg.id')->firstOrFail();
+        $this->actingAs($akuntan)->get('/export/penerimaan-bahan.pdf')->assertStatus(403);
     }
 
     public function test_automatic_checklist_sync_batch_save_and_template_crud(): void
@@ -285,5 +291,130 @@ class SuhuHaccpModuleTest extends TestCase
             'nilai_ukur' => '−0,2',
         ])->assertRedirect('/haccp?tab=kalibrasi')->assertSessionHas('ok');
         $this->assertSame(-0.2, (float) DB::table('kalibrasi_alat_log')->where('nama_merek', 'Termo Minus')->value('nilai_ukur'));
+    }
+
+    public function test_modul1_penerimaan_storage_rh_organoleptik_and_fefo_compliance(): void
+    {
+        $pengawas = User::where('email', 'haccp@wareg.id')->firstOrFail();
+        $dapur = User::where('email', 'sari@wareg.id')->firstOrFail();
+        $today = now()->toDateString();
+
+        // 1. CCP 1 auto-sync dari Penerimaan Bahan Modul 1 (data seed)
+        $auto = SuhuHaccp::checklistOtomatisHari($today);
+        $ccp1 = collect($auto)->firstWhere('kode', 'CCP 1');
+        $this->assertNotNull($ccp1);
+        $this->assertSame('Auto: Tab Penerimaan M1', $ccp1['auto_sumber_label']);
+
+        // 2. Ikan segar suhu 6,5 °C (> 4 °C) wajib DITOLAK & otomatis sinkron ke deviasi haccp_log (SOP.12)
+        $beforeDev = DB::table('haccp_log')->where('status', 'deviasi')->count();
+        $this->actingAs($pengawas)->post('/haccp/penerimaan', [
+            'tanggal' => $today,
+            'komoditas' => 'ikan',
+            'nama_bahan' => 'Ikan Kembung Suhu Tinggi',
+            'pemasok' => 'Pemasok Ikan Uji',
+            'qty' => '15,5',
+            'satuan' => 'kg',
+            'kondisi_suhu' => 'segar',
+            'suhu_terima' => '6,5',
+            'organoleptik' => 'baik',
+            'sesuai_po' => 1,
+            'kemasan_utuh' => 1,
+            'halal_ok' => 1,
+            'bebas_bahaya_kimia' => 1,
+            'wadah_food_grade' => 1,
+            'dilaporkan_pemasok' => 1,
+        ])->assertRedirect('/haccp?tab=penerimaan')->assertSessionHas('galat');
+
+        $ikan = DB::table('penerimaan_bahan_log')->where('nama_bahan', 'Ikan Kembung Suhu Tinggi')->first();
+        $this->assertNotNull($ikan);
+        $this->assertSame('ditolak', $ikan->status);
+        $this->assertSame($beforeDev + 1, DB::table('haccp_log')->where('status', 'deviasi')->count());
+
+        // 3. Bahan kedaluwarsa atau terindikasi bahaya kimia wajib DITOLAK (Manual 1)
+        $evExp = SuhuHaccp::evaluasiPenerimaan([
+            'tanggal' => $today,
+            'komoditas' => 'olahan_kemasan',
+            'kondisi_suhu' => 'ruang',
+            'organoleptik' => 'baik',
+            'tanggal_kedaluwarsa' => now()->subDay()->toDateString(),
+        ]);
+        $this->assertSame('ditolak', $evExp['status']);
+
+        $evKim = SuhuHaccp::evaluasiPenerimaan([
+            'tanggal' => $today,
+            'komoditas' => 'olahan_non_kemasan',
+            'kondisi_suhu' => 'chiller',
+            'suhu_terima' => 3.0,
+            'organoleptik' => 'baik',
+            'bebas_bahaya_kimia' => false,
+        ]);
+        $this->assertSame('ditolak', $evKim['status']);
+
+        // 4. Penerimaan lolos + tautan stok masuk otomatis menambahkan stok & mutasi FEFO
+        $stokItem = DB::table('stok_item')->first();
+        $this->assertNotNull($stokItem);
+        $stokAwal = (float) $stokItem->stok;
+        $edTgl = now()->addDays(5)->toDateString();
+
+        $this->actingAs($dapur)->post('/haccp/penerimaan', [
+            'tanggal' => $today,
+            'komoditas' => 'telur',
+            'nama_bahan' => 'Telur Dry Cleaning Uji',
+            'pemasok' => 'Peternakan Uji',
+            'stok_item_id' => $stokItem->id,
+            'qty' => 10,
+            'satuan' => $stokItem->satuan,
+            'kondisi_suhu' => 'ruang',
+            'suhu_terima' => 22.0,
+            'organoleptik' => 'baik',
+            'tanggal_kedaluwarsa' => $edTgl,
+            'sesuai_po' => 1,
+            'kemasan_utuh' => 1,
+            'halal_ok' => 1,
+            'bebas_bahaya_kimia' => 1,
+            'wadah_food_grade' => 1,
+            'masuk_stok' => 1,
+        ])->assertRedirect('/haccp?tab=penerimaan')->assertSessionHas('ok');
+
+        $this->assertSame($stokAwal + 10.0, (float) DB::table('stok_item')->where('id', $stokItem->id)->value('stok'));
+        $mut = DB::table('stok_mutasi')->where('stok_item_id', $stokItem->id)->where('tanggal_kedaluwarsa', $edTgl)->first();
+        $this->assertNotNull($mut);
+
+        // 5. Aturan Suhu Ruang Modul 1: Chiller > 4 °C deviasi, Gudang Kering RH > 70% deviasi, Sayur/Umbi/UHT valid
+        $this->assertSame('deviasi', SuhuHaccp::evaluasiSuhuRuang('chiller', 4.5)['status']);
+        $this->assertSame('aman', SuhuHaccp::evaluasiSuhuRuang('chiller_sayur', 6.0)['status']);
+        $this->assertSame('deviasi', SuhuHaccp::evaluasiSuhuRuang('chiller_sayur', 9.0)['status']);
+        $this->assertSame('aman', SuhuHaccp::evaluasiSuhuRuang('ruang_umbi', 18.0)['status']);
+        $this->assertSame('aman', SuhuHaccp::evaluasiSuhuRuang('ruang_uht', 21.0)['status']);
+        $this->assertSame('deviasi', SuhuHaccp::evaluasiSuhuRuang('gudang_kering', 24.0, false, 78.0)['status']);
+
+        $this->actingAs($dapur)->post('/haccp/suhu-ruang', [
+            'tanggal' => $today,
+            'jenis_ruang' => 'gudang_kering',
+            'nama_unit' => 'Gudang Kering Uji RH',
+            'sesi' => 1,
+            'suhu' => '24,0',
+            'kelembapan' => '76',
+        ])->assertRedirect('/haccp?tab=ruang&jenis=gudang_kering')->assertSessionHas('galat');
+        $rhRow = DB::table('suhu_ruang_log')->where('nama_unit', 'Gudang Kering Uji RH')->first();
+        $this->assertSame(76.0, (float) $rhRow->kelembapan);
+        $this->assertSame('deviasi', $rhRow->status);
+
+        // 6. Uji organoleptik saat_penerimaan & tampilan FEFO di /stok
+        $this->actingAs($pengawas)->post('/haccp/organoleptik', [
+            'tanggal' => $today,
+            'tahap' => 'saat_penerimaan',
+            'lokasi_nama' => 'Area Penerimaan SPPG',
+            'nama_makanan' => 'Daging Ayam Mentah',
+            'skor_warna' => 5,
+            'skor_aroma' => 5,
+            'skor_rasa' => 5,
+            'skor_tekstur' => 5,
+        ])->assertRedirect('/haccp?tab=kalibrasi')->assertSessionHas('ok');
+
+        $this->actingAs($dapur)->get('/stok')
+            ->assertStatus(200)
+            ->assertSee('Pemantauan Batch FEFO')
+            ->assertSee('Telur Dry Cleaning Uji');
     }
 }

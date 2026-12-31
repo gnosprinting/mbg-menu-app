@@ -20,10 +20,227 @@ class SuhuHaccp
     ];
 
     public const RUANG_RULES = [
-        'freezer' => ['label' => 'Freezer (Beku)', 'batas_label' => '≤ -18 °C', 'min' => null, 'max' => -18.0, 'warn_max' => -16.0],
-        'chiller' => ['label' => 'Chiller (Dingin)', 'batas_label' => '0 – 5 °C (ideal ≤ 4 °C)', 'min' => 0.0, 'max' => 5.0, 'warn_max' => 4.0],
-        'gudang_kering' => ['label' => 'Gudang Bahan Kering', 'batas_label' => '< 25 °C', 'min' => null, 'max' => 25.0, 'warn_max' => 24.0],
-        'ruang_pendingin' => ['label' => 'Ruang Pendingin AC (SOP #22)', 'batas_label' => '< 20 °C', 'min' => null, 'max' => 20.0, 'warn_max' => 19.0],
+        'freezer' => ['label' => 'Freezer (Beku)', 'batas_label' => '≤ -18 °C', 'min' => null, 'max' => -18.0, 'warn_max' => -16.0, 'max_rh' => null],
+        'chiller' => ['label' => 'Chiller Protein / Umum', 'batas_label' => '0 – 4 °C', 'min' => 0.0, 'max' => 4.0, 'warn_max' => 4.0, 'max_rh' => null],
+        'chiller_sayur' => ['label' => 'Chiller Sayur Daun (SOP.11)', 'batas_label' => '5 – 7 °C', 'min' => 5.0, 'max' => 7.0, 'warn_max' => 7.0, 'max_rh' => null],
+        'ruang_umbi' => ['label' => 'Penyimpanan Umbi & Akar (SOP.11)', 'batas_label' => '15 – 21 °C', 'min' => 15.0, 'max' => 21.0, 'warn_max' => 21.0, 'max_rh' => null],
+        'ruang_uht' => ['label' => 'Gudang Susu UHT (SOP.20)', 'batas_label' => '18 – 24 °C', 'min' => 18.0, 'max' => 24.0, 'warn_max' => 24.0, 'max_rh' => null],
+        'gudang_kering' => ['label' => 'Gudang Bahan Kering (SOP.21)', 'batas_label' => '≤ 25 °C & RH ≤ 70%', 'min' => null, 'max' => 25.0, 'warn_max' => 24.0, 'max_rh' => 70.0],
+        'ruang_pendingin' => ['label' => 'Ruang Pendingin AC (SOP #22)', 'batas_label' => '< 20 °C', 'min' => null, 'max' => 20.0, 'warn_max' => 19.0, 'max_rh' => null],
+    ];
+
+    /**
+     * 9 Kategori Komoditas Baku sesuai Paparan Kepatuhan SOP SPPG — Modul 1 BGN (Desember 2026):
+     * Penerimaan dan Penyimpanan Bahan Baku (SOP.11, SOP.12, SOP.18, SOP.19, SOP.20, SOP.21, SOP.25 & Manual 1).
+     */
+    public const MODUL1_KOMODITAS = [
+        'buah_sayur' => [
+            'label' => 'Buah & Sayuran',
+            'sop' => 'SOP 011/05/00/SOP.11',
+            'suhu_hint' => 'Sayur daun 5–7 °C · Umbi/akar 15–21 °C · Buah suhu ruang/chiller',
+            'default_kondisi' => 'segar',
+            'wajib_suhu' => false,
+            'wajib_izin_halal' => false,
+            'wajib_ed' => false,
+            'harus' => [
+                'Periksa kesegaran dan lakukan sortir bahan sebelum masuk penyimpanan.',
+                'Pastikan kuantitas & kualitas sesuai spesifikasi PO (bila tidak sesuai, catat dan kabari pemasok).',
+                'Pindahkan dari kemasan pemasok ke wadah bersih, kering, food grade, dan tertutup.',
+                'Simpan sesuai suhu: sayur daun 5–7 °C, umbi/akar 15–21 °C, buah suhu ruang/chiller; terapkan FIFO.',
+            ],
+            'larangan' => [
+                'Menggabungkan tempat pencucian (sink) buah/sayur dengan bahan hewani.',
+                'Menerima bahan tidak sesuai spesifikasi PO tanpa pencatatan & laporan ke pemasok.',
+                'Menyimpan buah/sayur dalam kondisi masih berada di dalam kemasan pembelian.',
+            ],
+            'opsi_khusus' => [
+                'sortir_kesegaran' => 'Sudah disortir kesegaran & bebas busuk/ulat',
+                'sink_terpisah_nabati' => 'Area cuci & simpan terpisah dari bahan hewani',
+            ],
+        ],
+        'telur' => [
+            'label' => 'Telur',
+            'sop' => 'SOP 019 & SOP 025',
+            'suhu_hint' => 'Gudang kering sejuk (≤ 25 °C · RH ≤ 70%), JANGAN dicuci saat diterima',
+            'default_kondisi' => 'ruang',
+            'wajib_suhu' => false,
+            'wajib_izin_halal' => false,
+            'wajib_ed' => false,
+            'harus' => [
+                'Bersihkan kotoran pada cangkang telur dengan metode dry cleaning (lap kering).',
+                'Pindahkan telur dari egg tray kardus pemasok ke wadah / egg tray bersih SPPG.',
+                'Simpan telur di gudang kering yang bersih dan kering (pencucian air hanya saat persiapan — SOP.25).',
+            ],
+            'larangan' => [
+                'Mencuci telur dengan air saat penerimaan maupun sebelum penyimpanan.',
+                'Menyimpan telur dalam egg tray kardus bawaan pemasok.',
+                'Menerima telur retak, pecah, berbau, atau menyimpan dalam keadaan kotor.',
+            ],
+            'opsi_khusus' => [
+                'dry_cleaning_telur' => 'Dibebaskan dari kotoran metode dry cleaning (TIDAK dicuci air)',
+                'pindah_egg_tray' => 'Dipindahkan ke egg tray bersih SPPG (bukan kardus pemasok)',
+            ],
+        ],
+        'ikan' => [
+            'label' => 'Ikan & Produk Perikanan',
+            'sop' => 'SOP 012/05/00/SOP.12',
+            'suhu_hint' => 'Segar 0–4 °C · Beku ≤ -18 °C (WAJIB ukur termometer)',
+            'default_kondisi' => 'segar',
+            'wajib_suhu' => true,
+            'wajib_izin_halal' => false,
+            'wajib_ed' => false,
+            'harus' => [
+                'Periksa & catat suhu penerimaan: ikan segar 0–4 °C, ikan beku ≤ -18 °C.',
+                'Segera simpan ikan segar di chiller (0–4 °C) dalam wadah tertutup, beku di freezer (≤ -18 °C).',
+                'Gunakan pisau dan talenan khusus warna biru untuk bahan ikan/perikanan.',
+                'Terapkan FIFO dan catat suhu chiller/freezer secara rutin.',
+            ],
+            'larangan' => [
+                'Menerima ikan dengan suhu > 4 °C, berbau busuk, atau berlendir berlebih.',
+                'Meletakkan ikan di rak atas bahan lain atau mencuci di sink khusus bahan nabati.',
+                'Mencampur bahan ditolak dengan bahan layak, atau menunda penyimpanan ke chiller/freezer.',
+            ],
+            'opsi_khusus' => [
+                'talenan_biru_ikan' => 'Disiapkan dengan pisau & talenan khusus warna BIRU',
+                'rak_bawah_tertutup' => 'Disimpan wadah food grade tertutup di rak bawah (tidak menetes)',
+            ],
+        ],
+        'daging_unggas' => [
+            'label' => 'Daging & Unggas',
+            'sop' => 'SOP 018/05/00/SOP.18',
+            'suhu_hint' => 'Segar 0–4 °C · Beku ≤ -18 °C (WAJIB ukur & JANGAN dicuci sebelum simpan)',
+            'default_kondisi' => 'segar',
+            'wajib_suhu' => true,
+            'wajib_izin_halal' => true,
+            'wajib_ed' => false,
+            'harus' => [
+                'Lakukan uji organoleptik (warna, bau, tekstur) saat diterima lalu catat hasilnya.',
+                'Pastikan daging/unggas sesuai spesifikasi PO (kuantitas & kualitas) dan bersertifikat halal.',
+                'Cek suhu penerimaan: segar 0–4 °C, beku ≤ -18 °C, lalu segera simpan ke chiller/freezer.',
+            ],
+            'larangan' => [
+                'Menerima daging/unggas bersuhu > 4 °C, bau asam/busuk, berlendir, atau tekstur lembek.',
+                'Menerima kemasan beku bocor/sobek atau daging "segar" yang berair/lembek (bekas beku).',
+                'Mencuci daging atau unggas mentah sebelum disimpan, atau membiarkannya lama di suhu ruang.',
+            ],
+            'opsi_khusus' => [
+                'tidak_dicuci_sebelum_simpan' => 'TIDAK dicuci sebelum disimpan (langsung masuk chiller 0–4 °C / freezer ≤ -18 °C)',
+                'bukan_bekas_beku' => 'Daging segar tidak berair/lembek (bukan daging bekas beku/refreeze)',
+            ],
+        ],
+        'susu_pasteurisasi' => [
+            'label' => 'Susu Pasteurisasi',
+            'sop' => 'SOP 020/05/00/SOP.20',
+            'suhu_hint' => 'Wajib ≤ 4 °C saat terima & simpan (di suhu 20–25 °C maks 2–4 jam)',
+            'default_kondisi' => 'chiller',
+            'wajib_suhu' => true,
+            'wajib_izin_halal' => true,
+            'wajib_ed' => true,
+            'harus' => [
+                'Pastikan produk sesuai spesifikasi PO, cek tanggal kedaluwarsa, BPOM & sertifikat halal.',
+                'Periksa & catat suhu penerimaan wajib ≤ 4 °C serta lakukan uji organoleptik.',
+                'Segera simpan pada chiller ≤ 4 °C (di suhu ruang 20–25 °C batas konsumsi hanya 2–4 jam).',
+            ],
+            'larangan' => [
+                'Menerima produk kedaluwarsa, kemasan rusak/bocor, atau suhu terima > 4 °C.',
+                'Membiarkan susu pasteurisasi terlalu lama di suhu ruang.',
+                'Menerima susu berbau asam, menggumpal, berlendir, atau berjamur.',
+            ],
+            'opsi_khusus' => [
+                'rantai_dingin_4c' => 'Rantai dingin terjaga ≤ 4 °C dari pemasok hingga chiller',
+            ],
+        ],
+        'susu_uht' => [
+            'label' => 'Susu UHT / Steril',
+            'sop' => 'SOP 020/05/00/SOP.20',
+            'suhu_hint' => 'Simpan kering sejuk 18–24 °C · WAJIB Full Cream Plain (tanpa perisa)',
+            'default_kondisi' => 'ruang',
+            'wajib_suhu' => false,
+            'wajib_izin_halal' => true,
+            'wajib_ed' => true,
+            'harus' => [
+                'Pastikan produk susu UHT Full Cream Plain (tanpa perisa) sesuai spesifikasi BGN.',
+                'Periksa keutuhan kemasan (utuh, rapat, tidak penyok/menggembung) dan tanggal kedaluwarsa.',
+                'Simpan di tempat kering dan sejuk pada suhu 18–24 °C; habiskan segera setelah dibuka.',
+            ],
+            'larangan' => [
+                'Menerima kemasan rusak, menggembung, bocor, kedaluwarsa, atau susu UHT berperisa.',
+                'Menyimpan di ruang lembab/panas atau menyimpan kembali kemasan yang sudah dibuka.',
+            ],
+            'opsi_khusus' => [
+                'full_cream_plain' => 'Terkonfirmasi susu UHT Full Cream PLAIN (bukan berperisa)',
+            ],
+        ],
+        'bahan_kering' => [
+            'label' => 'Bahan Baku Kering',
+            'sop' => 'SOP 021/05/00/SOP.21',
+            'suhu_hint' => 'Gudang kering ≤ 25 °C & RH ≤ 70% · Rak/palet ≥ 15 cm (non-kayu/non-triplek)',
+            'default_kondisi' => 'ruang',
+            'wajib_suhu' => false,
+            'wajib_izin_halal' => false,
+            'wajib_ed' => true,
+            'harus' => [
+                'Simpan di gudang kering yang bersih dan catat langsung ke kartu stok/mutasi.',
+                'Letakkan di atas rak/palet berjarak minimal 15 cm dari lantai (bahan plastik/stainless).',
+                'Jaga suhu gudang ≤ 25 °C dan kelembapan ≤ 70%, beri label tgl datang & kedaluwarsa (FIFO/FEFO).',
+            ],
+            'larangan' => [
+                'Mencampur bahan baku pangan dengan bahan kimia/pembersih.',
+                'Meletakkan langsung di lantai atau memakai palet kayu maupun triplek.',
+                'Menerima bahan berjamur/berhama atau tidak memperbarui kartu stok.',
+            ],
+            'opsi_khusus' => [
+                'rak_15cm_non_kayu' => 'Disimpan di rak/palet ≥ 15 cm dari lantai (BUKAN palet kayu/triplek)',
+                'pisah_bahan_kimia' => 'Terpisah total dari bahan kimia/pembersih & berlabel FIFO/FEFO',
+            ],
+        ],
+        'olahan_kemasan' => [
+            'label' => 'Bahan Olahan Kemasan',
+            'sop' => 'Manual 1 BGN',
+            'suhu_hint' => 'Frozen ≤ -18 °C · Chill 0–4 °C · Kering ≤ 25 °C (wajib BPOM/PIRT, Halal & label tgl buka)',
+            'default_kondisi' => 'ruang',
+            'wajib_suhu' => false,
+            'wajib_izin_halal' => true,
+            'wajib_ed' => true,
+            'harus' => [
+                'Pastikan izin edar (BPOM/PIRT), sertifikat halal, dan label lengkap (komposisi, tgl produksi, kedaluwarsa).',
+                'Periksa keutuhan kemasan (tersegel, tidak menggembung/berembun), organoleptik, serta suhu (frozen ≤ -18 °C, chill 0–4 °C).',
+                'Simpan sesuai petunjuk label (atau gudang kering ≤ 25 °C), terapkan FIFO/FEFO & beri label tanggal buka.',
+                'Catat potensi alergen pada komposisi dan cocokkan dengan daftar PM alergi SPPG.',
+            ],
+            'larangan' => [
+                'Menerima bahan kedaluwarsa, kemasan rusak, berjamur, menggumpal, atau berbau tengik.',
+                'Menerima produk tanpa label/izin edar/tgl kedaluwarsa atau bahan curah tanpa identitas.',
+                'Membiarkan kemasan tetap terbuka atau mengambil isi dengan alat basah/bekas bahan lain.',
+            ],
+            'opsi_khusus' => [
+                'label_lengkap_tgl_buka' => 'Label komposisi/produksi/ED lengkap & siap diberi label tanggal buka',
+                'alergen_dicatat' => 'Potensi alergen komposisi sudah dicek terhadap daftar PM alergi',
+            ],
+        ],
+        'olahan_non_kemasan' => [
+            'label' => 'Bahan Olahan Non-Kemasan (Tahu/Tempe/Bakso/Mie)',
+            'sop' => 'Manual 1 BGN',
+            'suhu_hint' => 'Simpan Chiller 0–4 °C · WAJIB pemasok tertelusur, BPOM/PIRT, Halal & bebas formalin/boraks/Rhodamin B',
+            'default_kondisi' => 'chiller',
+            'wajib_suhu' => false,
+            'wajib_izin_halal' => true,
+            'wajib_ed' => false,
+            'harus' => [
+                'Hanya terima dari pemasok jelas, tercatat, tertelusur, memiliki izin BPOM/PIRT & sertifikat halal.',
+                'Lakukan uji organoleptik (warna alami, aroma khas, tekstur normal) dan pastikan bebas formalin/boraks/Rhodamin B.',
+                'Pindahkan dari wadah pemasok ke wadah food grade bersih tertutup, beri label nama & tanggal terima/pembuatan.',
+                'Simpan di chiller 0–4 °C, terapkan FIFO, dan olah segera.',
+            ],
+            'larangan' => [
+                'Menerima bahan dengan warna/tekstur tidak wajar (indikasi formalin, boraks, Rhodamin B).',
+                'Mencampur bahan baru dengan sisa bahan lama.',
+                'Menerima bahan berlendir, asam, busuk, bau amonia, berjamur, air keruh, atau menyimpan dalam wadah pemasok.',
+            ],
+            'opsi_khusus' => [
+                'pemasok_tertelusur' => 'Pemasok terverifikasi, tertelusur, dan tidak dicampur sisa stok lama',
+            ],
+        ],
     ];
 
     /** Hitung rata-rata 1..3 titik suhu yang terisi; null bila semua kosong. */
@@ -103,8 +320,8 @@ class SuhuHaccp
         return ['status' => 'aman', 'badge' => 'green', 'pesan' => 'Pemorsian aman (≥ 60 °C, CCP 5 terjaga)'];
     }
 
-    /** Evaluasi suhu ruang / chiller / freezer sesuai SOP #22 & #38. */
-    public static function evaluasiSuhuRuang(string $jenisRuang, ?float $suhu, bool $libur = false): array
+    /** Evaluasi suhu & kelembapan ruang / chiller / freezer sesuai Modul 1 BGN (SOP.11, SOP.20, SOP.21) & SOP #22/#38. */
+    public static function evaluasiSuhuRuang(string $jenisRuang, ?float $suhu, bool $libur = false, ?float $kelembapan = null): array
     {
         if ($libur) {
             return ['status' => 'aman', 'badge' => 'sky', 'pesan' => 'Hari libur operasional'];
@@ -116,7 +333,7 @@ class SuhuHaccp
 
         if ($jenisRuang === 'freezer') {
             if ($suhu <= -18.0) {
-                return ['status' => 'aman', 'badge' => 'green', 'pesan' => 'Sesuai CCP 2 (≤ -18 °C)'];
+                return ['status' => 'aman', 'badge' => 'green', 'pesan' => 'Sesuai Modul 1 & CCP 2 (≤ -18 °C)'];
             }
             if ($suhu <= -16.0) {
                 return ['status' => 'peringatan', 'badge' => 'orange', 'pesan' => 'Sedikit hangat (> -18 °C), cek pintu & termostat'];
@@ -127,13 +344,34 @@ class SuhuHaccp
 
         if ($jenisRuang === 'chiller') {
             if ($suhu >= 0.0 && $suhu <= 4.0) {
-                return ['status' => 'aman', 'badge' => 'green', 'pesan' => 'Sesuai CCP 2 (0–4 °C)'];
-            }
-            if ($suhu > 4.0 && $suhu <= 5.0) {
-                return ['status' => 'peringatan', 'badge' => 'orange', 'pesan' => 'Mendekati batas atas (4–5 °C)'];
+                return ['status' => 'aman', 'badge' => 'green', 'pesan' => 'Sesuai Modul 1 & CCP 2 (0–4 °C)'];
             }
 
-            return ['status' => 'deviasi', 'badge' => 'red', 'pesan' => 'Di luar rentang Chiller (0–5 °C)'];
+            return ['status' => 'deviasi', 'badge' => 'red', 'pesan' => 'Di luar rentang Chiller 0–4 °C (Modul 1 BGN)'];
+        }
+
+        if (in_array($jenisRuang, ['chiller_sayur', 'ruang_umbi', 'ruang_uht'], true)) {
+            if ($r['min'] !== null && $r['max'] !== null && $suhu >= $r['min'] && $suhu <= $r['max']) {
+                return ['status' => 'aman', 'badge' => 'green', 'pesan' => 'Sesuai Modul 1 BGN ('.$r['batas_label'].')'];
+            }
+
+            return ['status' => 'deviasi', 'badge' => 'red', 'pesan' => 'Di luar standar '.$r['label'].' ('.$r['batas_label'].')'];
+        }
+
+        if ($jenisRuang === 'gudang_kering') {
+            $isu = [];
+            if ($suhu > 25.0) {
+                $isu[] = 'suhu > 25 °C';
+            }
+            if ($kelembapan !== null && $kelembapan > 70.0) {
+                $isu[] = 'kelembapan RH > 70%';
+            }
+            if (! empty($isu)) {
+                return ['status' => 'deviasi', 'badge' => 'red', 'pesan' => 'Deviasi Gudang Kering (SOP.21): '.implode(' & ', $isu).' — batas ≤ 25 °C & RH ≤ 70%'];
+            }
+            $rhTxt = $kelembapan !== null ? ' · RH '.number_format($kelembapan, 0, ',', '.').'%' : '';
+
+            return ['status' => 'aman', 'badge' => 'green', 'pesan' => 'Sesuai SOP.21 (≤ 25 °C & RH ≤ 70%'.$rhTxt.')'];
         }
 
         if ($r['max'] !== null && $suhu >= $r['max']) {
@@ -141,6 +379,262 @@ class SuhuHaccp
         }
 
         return ['status' => 'aman', 'badge' => 'green', 'pesan' => 'Sesuai standar ('.$r['batas_label'].')'];
+    }
+
+    /**
+     * Evaluator Kepatuhan Penerimaan Bahan Baku (Modul 1 BGN: SOP.11–SOP.21, SOP.25 & Manual 1).
+     * Menentukan otomatis status DITERIMA / PERINGATAN / DITOLAK beserta daftar temuan.
+     *
+     * @return array{status:string, badge:string, pesan:string, isu:array<int,string>}
+     */
+    public static function evaluasiPenerimaan(array $in): array
+    {
+        $kom = (string) ($in['komoditas'] ?? 'bahan_kering');
+        $meta = self::MODUL1_KOMODITAS[$kom] ?? self::MODUL1_KOMODITAS['bahan_kering'];
+        $kondisi = (string) ($in['kondisi_suhu'] ?? $meta['default_kondisi']);
+        $suhu = isset($in['suhu_terima']) && $in['suhu_terima'] !== '' && $in['suhu_terima'] !== null
+            ? (float) $in['suhu_terima']
+            : null;
+        $tgl = (string) ($in['tanggal'] ?? now()->toDateString());
+        $ed = ! empty($in['tanggal_kedaluwarsa']) ? (string) $in['tanggal_kedaluwarsa'] : null;
+
+        $tolak = [];
+        $warn = [];
+
+        // 1. Cek kedaluwarsa (FEFO)
+        if ($ed !== null) {
+            if ($ed <= $tgl) {
+                $tolak[] = 'Bahan sudah kedaluwarsa (ED '.$ed.') — WAJIB DITOLAK';
+            } else {
+                $sisaHari = (int) Carbon::parse($tgl)->diffInDays(Carbon::parse($ed), false);
+                if ($sisaHari <= 7) {
+                    $warn[] = 'Mendekati kedaluwarsa (sisa '.$sisaHari.' hari, prioritaskan FEFO)';
+                }
+            }
+        }
+
+        // 2. Cek bahaya kimia (formalin, boraks, Rhodamin B)
+        if (array_key_exists('bebas_bahaya_kimia', $in) && ! $in['bebas_bahaya_kimia']) {
+            $tolak[] = 'Terindikasi bahaya kimia (formalin/boraks/Rhodamin B) — WAJIB DITOLAK';
+        }
+
+        // 3. Cek organoleptik penerimaan
+        $org = (string) ($in['organoleptik'] ?? 'baik');
+        if ($org === 'tolak') {
+            $tolak[] = 'Gagal uji organoleptik (busuk/asam/lendir/berjamur/bau menyimpang)';
+        } elseif ($org === 'kurang') {
+            $warn[] = 'Mutu organoleptik kurang optimal — sortir ketat / lapor pemasok';
+        }
+
+        // 4. Cek keutuhan kemasan / cangkang
+        if (array_key_exists('kemasan_utuh', $in) && ! $in['kemasan_utuh']) {
+            $tolak[] = $kom === 'telur'
+                ? 'Telur retak/pecah/kotor berat — WAJIB DITOLAK (SOP.19)'
+                : 'Kemasan rusak/bocor/sobek/menggembung — WAJIB DITOLAK';
+        }
+
+        // 5. Cek sertifikat halal & izin edar BPOM/PIRT
+        if (! empty($meta['wajib_izin_halal']) && array_key_exists('halal_ok', $in) && ! $in['halal_ok']) {
+            $tolak[] = 'Tidak memiliki jaminan/sertifikat Halal (wajib Modul 1 BGN)';
+        }
+        if (in_array($kom, ['olahan_kemasan', 'olahan_non_kemasan'], true) && trim((string) ($in['izin_edar'] ?? '')) === '') {
+            $warn[] = 'Nomor izin edar BPOM/PIRT belum dicatat (Manual 1 BGN)';
+        }
+
+        // 6. Cek suhu penerimaan sesuai komoditas & kondisi
+        if (in_array($kom, ['ikan', 'daging_unggas'], true)) {
+            if ($suhu === null) {
+                $warn[] = 'Suhu terima belum diukur (wajib termometer: segar 0–4 °C, beku ≤ -18 °C)';
+            } elseif ($kondisi === 'beku') {
+                if ($suhu > -18.0) {
+                    $tolak[] = 'Suhu terima beku '.number_format($suhu, 1, ',', '.').' °C (> -18 °C) — rantai dingin putus';
+                }
+            } else {
+                if ($suhu > 4.0) {
+                    $tolak[] = 'Suhu terima segar '.number_format($suhu, 1, ',', '.').' °C (> 4 °C) — WAJIB DITOLAK ('.$meta['sop'].')';
+                } elseif ($suhu < 0.0) {
+                    $warn[] = 'Suhu segar < 0 °C (cek apakah bekas beku/refreeze)';
+                }
+            }
+        } elseif ($kom === 'susu_pasteurisasi') {
+            if ($suhu === null) {
+                $warn[] = 'Suhu susu pasteurisasi belum diukur (wajib ≤ 4 °C per SOP.20)';
+            } elseif ($suhu > 4.0) {
+                $tolak[] = 'Suhu susu pasteurisasi '.number_format($suhu, 1, ',', '.').' °C (> 4 °C) — WAJIB DITOLAK (SOP.20)';
+            }
+        } elseif ($kom === 'susu_uht') {
+            if ($suhu !== null && ($suhu < 18.0 || $suhu > 24.0)) {
+                $warn[] = 'Suhu susu UHT '.number_format($suhu, 1, ',', '.').' °C (standar simpan sejuk 18–24 °C)';
+            }
+        } elseif ($kom === 'bahan_kering') {
+            if ($suhu !== null && $suhu > 25.0) {
+                $warn[] = 'Suhu bahan kering '.number_format($suhu, 1, ',', '.').' °C (> 25 °C batas gudang kering SOP.21)';
+            }
+        } elseif ($kom === 'olahan_kemasan' && $suhu !== null) {
+            if ($kondisi === 'beku' && $suhu > -18.0) {
+                $tolak[] = 'Olahan kemasan beku '.number_format($suhu, 1, ',', '.').' °C (> -18 °C) — WAJIB DITOLAK';
+            } elseif (in_array($kondisi, ['segar', 'chiller'], true) && $suhu > 4.0) {
+                $tolak[] = 'Olahan kemasan dingin '.number_format($suhu, 1, ',', '.').' °C (> 4 °C) — WAJIB DITOLAK';
+            }
+        } elseif ($kom === 'olahan_non_kemasan' && $suhu !== null && $suhu > 4.0) {
+            $tolak[] = 'Olahan non-kemasan '.number_format($suhu, 1, ',', '.').' °C (> 4 °C batas chiller Manual 1)';
+        }
+
+        // 7. Kesesuaian PO & pemindahan ke wadah food grade
+        if (array_key_exists('sesuai_po', $in) && ! $in['sesuai_po']) {
+            $warn[] = 'Tidak sesuai spesifikasi PO — wajib catat & kabari pemasok';
+        }
+        if (array_key_exists('wadah_food_grade', $in) && ! $in['wadah_food_grade']) {
+            $warn[] = 'Belum dipindahkan ke wadah food grade bersih (dilarang simpan dalam kemasan/kardus pemasok)';
+        }
+
+        if (! empty($tolak)) {
+            return [
+                'status' => 'ditolak',
+                'badge' => 'red',
+                'pesan' => implode('; ', array_merge($tolak, $warn)),
+                'isu' => array_merge($tolak, $warn),
+            ];
+        }
+
+        if (! empty($warn)) {
+            return [
+                'status' => 'peringatan',
+                'badge' => 'orange',
+                'pesan' => implode('; ', $warn),
+                'isu' => $warn,
+            ];
+        }
+
+        return [
+            'status' => 'diterima',
+            'badge' => 'green',
+            'pesan' => 'Memenuhi standar '.$meta['sop'].' (Modul 1 BGN)',
+            'isu' => [],
+        ];
+    }
+
+    /** Agregasi data Log Penerimaan Bahan Baku (Modul 1 BGN) untuk Tab UI & PDF resmi. */
+    public static function dataLaporanPenerimaan(string $dari, string $sampai, bool $includeFoto = true, ?string $komoditas = null): array
+    {
+        if (! Schema::hasTable('penerimaan_bahan_log')) {
+            return ['dari' => $dari, 'sampai' => $sampai, 'komoditas' => $komoditas, 'rows' => collect(), 'ringkas' => ['total' => 0, 'diterima' => 0, 'peringatan' => 0, 'ditolak' => 0]];
+        }
+
+        $q = DB::table('penerimaan_bahan_log as p')
+            ->leftJoin('po', 'po.id', '=', 'p.po_id')
+            ->whereBetween('p.tanggal', [$dari, $sampai]);
+
+        if ($komoditas && array_key_exists($komoditas, self::MODUL1_KOMODITAS)) {
+            $q->where('p.komoditas', $komoditas);
+        }
+
+        $rows = $q->orderByDesc('p.tanggal')->orderByDesc('p.id')
+            ->get(['p.*', 'po.nomor as po_nomor'])
+            ->map(function ($r) use ($includeFoto) {
+                $r->komoditas_label = self::MODUL1_KOMODITAS[$r->komoditas]['label'] ?? ucfirst(str_replace('_', ' ', (string) $r->komoditas));
+                $r->komoditas_sop = self::MODUL1_KOMODITAS[$r->komoditas]['sop'] ?? 'Modul 1';
+                $r->foto_src = ($includeFoto && ! empty($r->foto)) ? self::fotoBase64($r->foto) : null;
+
+                return $r;
+            });
+
+        return [
+            'dari' => $dari,
+            'sampai' => $sampai,
+            'komoditas' => $komoditas,
+            'rows' => $rows,
+            'ringkas' => [
+                'total' => $rows->count(),
+                'diterima' => $rows->where('status', 'diterima')->count(),
+                'peringatan' => $rows->where('status', 'peringatan')->count(),
+                'ditolak' => $rows->where('status', 'ditolak')->count(),
+            ],
+        ];
+    }
+
+    /** Daftar batch bahan ber-tanggal kedaluwarsa diurutkan paling cepat habis (FEFO — Modul 1 SOP.21 & Manual 1). */
+    public static function fefoAlerts(int $limit = 15): array
+    {
+        $today = now()->toDateString();
+        $batasSegera = now()->addDays(7)->toDateString();
+        $list = [];
+
+        if (Schema::hasTable('penerimaan_bahan_log')) {
+            $pRows = DB::table('penerimaan_bahan_log')
+                ->whereNotNull('tanggal_kedaluwarsa')
+                ->where('status', '!=', 'ditolak')
+                ->orderBy('tanggal_kedaluwarsa')
+                ->limit($limit)
+                ->get();
+            foreach ($pRows as $r) {
+                $list[] = [
+                    'sumber' => 'Penerimaan M1',
+                    'nama' => $r->nama_bahan,
+                    'pemasok' => $r->pemasok ?: '—',
+                    'qty' => $r->qty ? rtrim(rtrim(number_format((float) $r->qty, 2, ',', '.'), '0'), ',').' '.($r->satuan ?: '') : '—',
+                    'tanggal_terima' => $r->tanggal,
+                    'tanggal_buka' => $r->tanggal_buka,
+                    'tanggal_kedaluwarsa' => $r->tanggal_kedaluwarsa,
+                    'komoditas' => self::MODUL1_KOMODITAS[$r->komoditas]['label'] ?? $r->komoditas,
+                ];
+            }
+        }
+
+        if (Schema::hasTable('stok_mutasi') && Schema::hasColumn('stok_mutasi', 'tanggal_kedaluwarsa')) {
+            $mRows = DB::table('stok_mutasi as m')
+                ->join('stok_item as i', 'i.id', '=', 'm.stok_item_id')
+                ->whereNotNull('m.tanggal_kedaluwarsa')
+                ->where('m.jenis', 'masuk')
+                ->orderBy('m.tanggal_kedaluwarsa')
+                ->limit($limit)
+                ->get(['m.*', 'i.nama as item_nama', 'i.satuan']);
+            foreach ($mRows as $m) {
+                $list[] = [
+                    'sumber' => 'Mutasi Stok',
+                    'nama' => $m->item_nama,
+                    'pemasok' => $m->pemasok ?: '—',
+                    'qty' => rtrim(rtrim(number_format((float) $m->qty, 2, ',', '.'), '0'), ',').' '.$m->satuan,
+                    'tanggal_terima' => $m->tanggal,
+                    'tanggal_buka' => $m->tanggal_buka,
+                    'tanggal_kedaluwarsa' => $m->tanggal_kedaluwarsa,
+                    'komoditas' => 'Gudang / Stok',
+                ];
+            }
+        }
+
+        usort($list, fn ($a, $b) => strcmp($a['tanggal_kedaluwarsa'], $b['tanggal_kedaluwarsa']));
+        $list = array_slice($list, 0, $limit);
+
+        $expired = 0;
+        $segera = 0;
+        foreach ($list as &$it) {
+            $sisa = (int) Carbon::parse($today)->diffInDays(Carbon::parse($it['tanggal_kedaluwarsa']), false);
+            $it['sisa_hari'] = $sisa;
+            if ($it['tanggal_kedaluwarsa'] <= $today) {
+                $it['level'] = 'expired';
+                $it['badge'] = 'red';
+                $it['label'] = $sisa < 0 ? 'KEDALUWARSA ('.abs($sisa).' hr lalu)' : 'KEDALUWARSA HARI INI';
+                $expired++;
+            } elseif ($it['tanggal_kedaluwarsa'] <= $batasSegera) {
+                $it['level'] = 'segera';
+                $it['badge'] = 'orange';
+                $it['label'] = 'FEFO · '.$sisa.' hari lagi';
+                $segera++;
+            } else {
+                $it['level'] = 'aman';
+                $it['badge'] = 'green';
+                $it['label'] = 'Aman · '.$sisa.' hari';
+            }
+        }
+        unset($it);
+
+        return [
+            'items' => $list,
+            'expired' => $expired,
+            'segera' => $segera,
+            'total' => count($list),
+        ];
     }
 
     /** Evaluasi kalibrasi termometer (Ice Point 0 °C) atau timbangan (SOP #21). */
@@ -469,6 +963,9 @@ class SuhuHaccp
         $savedByName = $savedRows->keyBy(fn ($r) => mb_strtolower(trim((string) $r->titik_kontrol)));
 
         // Kumpulkan data aktual harian dari modul lain (sekali query per tabel)
+        $penerimaan = Schema::hasTable('penerimaan_bahan_log')
+            ? DB::table('penerimaan_bahan_log')->whereDate('tanggal', $tanggal)->get()
+            : collect();
         $mkn = Schema::hasTable('suhu_makanan_log')
             ? DB::table('suhu_makanan_log')->whereDate('tanggal', $tanggal)->get()
             : collect();
@@ -491,6 +988,16 @@ class SuhuHaccp
         $fmtSuhu = fn ($v) => number_format((float) $v, 1, ',', '.').' °C';
 
         $autoMap = [];
+
+        if ($penerimaan->isNotEmpty()) {
+            $tolak = $penerimaan->where('status', 'ditolak')->count();
+            $ok = $penerimaan->where('status', 'diterima')->count();
+            $autoMap['penerimaan'] = [
+                'nilai' => $penerimaan->count().' batch ('.$ok.' diterima'.($tolak > 0 ? ', '.$tolak.' ditolak' : '').')',
+                'status' => $tolak > 0 ? 'deviasi' : 'aman',
+                'sumber' => 'Auto: Tab Penerimaan M1',
+            ];
+        }
 
         if ($ruang->isNotEmpty()) {
             $parts = [];
@@ -678,6 +1185,7 @@ class SuhuHaccp
             'haccp_total' => DB::table('haccp_log')->where('tanggal', '>=', $awalBulan)->count(),
             'haccp_deviasi' => DB::table('haccp_log')->where('tanggal', '>=', $awalBulan)->where('status', 'deviasi')->count(),
             'haccp_tertutup' => DB::table('haccp_log')->where('tanggal', '>=', $awalBulan)->where('status', 'aman')->whereNotNull('tindakan')->where('tindakan', '!=', '')->count(),
+            'penerimaan' => Schema::hasTable('penerimaan_bahan_log') ? DB::table('penerimaan_bahan_log')->where('tanggal', '>=', $awalBulan)->count() : 0,
             'suhu_hari' => Schema::hasTable('suhu_makanan_log') ? DB::table('suhu_makanan_log')->where('tanggal', '>=', $awalBulan)->distinct('tanggal')->count('tanggal') : 0,
             'suhu_masak' => Schema::hasTable('suhu_makanan_log') ? DB::table('suhu_makanan_log')->where('tanggal', '>=', $awalBulan)->where('tahap', 'masak')->count() : 0,
             'suhu_pendinginan' => Schema::hasTable('suhu_makanan_log') ? DB::table('suhu_makanan_log')->where('tanggal', '>=', $awalBulan)->where('tahap', 'pendinginan')->count() : 0,
@@ -705,10 +1213,10 @@ class SuhuHaccp
         ];
 
         $tahap14 = [
-            ['no' => 1, 'nama' => 'Penerimaan bahan baku', 'status' => 'CCP 1', 'ringkas' => 'Cek suhu dingin ≤ 4 °C, beku ≤ -18 °C, keutuhan kemasan, kedaluwarsa, bebas formalin/boraks.'],
-            ['no' => 2, 'nama' => 'Penyimpanan gudang kering', 'status' => 'PRP', 'ringkas' => 'Suhu < 25 °C, tidak menyentuh lantai/dinding, sistem FIFO/FEFO.'],
-            ['no' => 3, 'nama' => 'Penyimpanan gudang basah', 'status' => 'PRP', 'ringkas' => 'Sayur & buah terpisah, wadah bersih berlubang, bebas genangan air.'],
-            ['no' => 4, 'nama' => 'Penyimpanan dingin & beku', 'status' => 'CCP 2', 'ringkas' => 'Chiller 0–4 °C (maks 5 °C), Freezer ≤ -18 °C, dicatat 2× sehari.'],
+            ['no' => 1, 'nama' => 'Penerimaan bahan baku', 'status' => 'CCP 1', 'ringkas' => 'Segar/chiller 0–4 °C, beku ≤ -18 °C, UHT full cream plain 18–24 °C, cek PO, BPOM/PIRT & Halal, dry cleaning telur (jangan cuci), jangan cuci daging mentah, bebas formalin/boraks/Rhodamin B.'],
+            ['no' => 2, 'nama' => 'Penyimpanan gudang kering', 'status' => 'PRP', 'ringkas' => 'Suhu ≤ 25 °C & RH ≤ 70%, rak/palet ≥ 15 cm dari lantai (non-kayu/triplek), pisah bahan kimia, FIFO/FEFO & kartu stok (SOP.21).'],
+            ['no' => 3, 'nama' => 'Penyimpanan gudang basah / nabati', 'status' => 'PRP', 'ringkas' => 'Pindah ke wadah food grade tertutup; sayur daun 5–7 °C, umbi/akar 15–21 °C, buah suhu ruang/chiller; sink cuci terpisah dari hewani (SOP.11).'],
+            ['no' => 4, 'nama' => 'Penyimpanan dingin & beku', 'status' => 'CCP 2', 'ringkas' => 'Chiller 0–4 °C (ikan/daging/susu pasteurisasi/olahan non-kemasan), Freezer ≤ -18 °C, dicatat 2× sehari & FIFO/FEFO.'],
             ['no' => 5, 'nama' => 'Thawing (pencairan beku)', 'status' => 'PRP', 'ringkas' => 'Di chiller 2–8 °C dalam wadah tertutup, dilarang di suhu ruang terbuka.'],
             ['no' => 6, 'nama' => 'Persiapan bahan & bumbu', 'status' => 'PRP', 'ringkas' => 'Talenan/pisau berkode warna (Merah daging, Kuning unggas, Hijau sayur).'],
             ['no' => 7, 'nama' => 'Pemasakan', 'status' => 'CCP 3', 'ringkas' => 'Suhu inti ≥ 75 °C (daging/unggas min 74 °C, ikan ≥ 63 °C), ukur 3 titik.'],
@@ -722,8 +1230,8 @@ class SuhuHaccp
         ];
 
         $ccps = [
-            ['kode' => 'CCP 1', 'tahap' => 'Penerimaan Bahan Baku', 'bahaya' => 'Biologis (rantai dingin putus) & Kimia (formalin/boraks pada tahu/ikan)', 'batas' => 'Dingin ≤ 4 °C; Beku ≤ -18 °C (keras); kemasan utuh; tidak kedaluwarsa; pemasok tetap & lolos uji cepat', 'pantau' => 'Termometer tusuk & inspeksi visual setiap pengiriman (Petugas Gudang / Gizi)', 'koreksi' => 'Tolak bahan tidak memenuhi syarat, catat di Form Penerimaan, evaluasi/ganti pemasok'],
-            ['kode' => 'CCP 2', 'tahap' => 'Penyimpanan Dingin & Beku', 'bahaya' => 'Biologis (pertumbuhan patogen & toksin tahan panas)', 'batas' => 'Chiller 0–4 °C (maks 5 °C); Freezer ≤ -18 °C; FIFO/FEFO', 'pantau' => 'Catat suhu & foto display 2× sehari di Tab Suhu Ruang & Freezer', 'koreksi' => 'Setel ulang termostat/pintu, pindahkan stok ke unit cadangan/coolbox, musnahkan bila rusak'],
+            ['kode' => 'CCP 1', 'tahap' => 'Penerimaan Bahan Baku (Modul 1)', 'bahaya' => 'Biologis (rantai dingin putus, kontaminasi) & Kimia (formalin/boraks/Rhodamin B, tanpa izin edar)', 'batas' => 'Segar/Chiller 0–4 °C; Beku ≤ -18 °C; UHT full cream plain 18–24 °C; kemasan utuh; tidak kedaluwarsa; BPOM/PIRT & Halal; bebas formalin/boraks/Rhodamin B', 'pantau' => 'Termometer tusuk, uji organoleptik & inspeksi Modul 1 di Tab Penerimaan Bahan Baku setiap pengiriman', 'koreksi' => 'Tolak bahan tidak memenuhi syarat, catat di Log Penerimaan Modul 1, lapor & evaluasi pemasok'],
+            ['kode' => 'CCP 2', 'tahap' => 'Penyimpanan Dingin, Beku & Gudang', 'bahaya' => 'Biologis (pertumbuhan patogen, jamur, toksin tahan panas)', 'batas' => 'Chiller 0–4 °C; Freezer ≤ -18 °C; Sayur daun 5–7 °C; Umbi 15–21 °C; UHT 18–24 °C; Gudang kering ≤ 25 °C & RH ≤ 70% (rak ≥ 15 cm non-kayu); FIFO/FEFO', 'pantau' => 'Catat suhu, kelembapan (RH) & foto display 2× sehari di Tab Suhu Ruang & Freezer', 'koreksi' => 'Setel ulang termostat/pintu/ventilasi, pindahkan stok ke unit cadangan/coolbox, musnahkan bila rusak'],
             ['kode' => 'CCP 3', 'tahap' => 'Pemasakan', 'bahaya' => 'Biologis (Salmonella, E. coli, Campylobacter, B. cereus bertahan hidup)', 'batas' => 'Suhu inti masakan matang ≥ 75 °C (unggas/daging min 74 °C, ikan ≥ 63 °C)', 'pantau' => 'Ukur 3 titik berbeda dengan termometer tusuk terkalibrasi setiap batch (Tab Suhu Makanan)', 'koreksi' => 'Lanjutkan pemasakan sampai suhu inti ≥ 75 °C sebelum dipindahkan ke ruang pendinginan'],
             ['kode' => 'CCP 4', 'tahap' => 'Pendinginan Makanan Matang', 'bahaya' => 'Biologis (spora B. cereus & C. perfringens tumbuh di zona bahaya 5–60 °C)', 'batas' => 'Durasi resting ≤ 60 menit; ruang pendingin AC < 20 °C; di atas meja/troli stainless (bukan lantai)', 'pantau' => 'Ukur suhu tiap 10 menit & catat waktu mulai/selesai resting (SOP #22)', 'koreksi' => 'Pindahkan ke wadah dangkal/percepat pemorsian saat 63–65 °C; buang jika > 2 jam di zona bahaya'],
             ['kode' => 'CCP 5', 'tahap' => 'Pemorsian & Pengemasan Ompreng', 'bahaya' => 'Biologis (kontaminasi silang penjamah) & Kimia (porsi alergi tertukar)', 'batas' => 'Penjamah sehat tanpa luka, sarung tangan/penjepit, masker & penutup kepala; ruang ≤ 30 °C; label segel ≥ 7×5 cm + jam batas konsumsi & alergi', 'pantau' => 'Cek suhu pemorsian, cek 3 sampel berat (±5%), cek kelengkapan APD & label (SOP #18)', 'koreksi' => 'Hentikan pemorsian bila APD/ompreng kotor, ganti penjamah sakit, pisahkan ulang porsi alergi'],
@@ -766,6 +1274,7 @@ class SuhuHaccp
             'Keputusan Kepala BGN No. 401.1 Tahun 2025 tentang Petunjuk Teknis Tata Kelola Penyelenggaraan Program MBG TA 2026.',
             'Lampiran Permenkes No. 2 Tahun 2023 tentang Peraturan Pelaksanaan PP No. 66 Tahun 2014 tentang Kesehatan Lingkungan.',
             'Kumpulan SOP BGN (efektif 4 September 2026): SOP #11 (024/09/2026), SOP #18 (014/09/2026), SOP #19–#20 (031–032/09/2026), SOP #21 (036/09/2026), SOP #22 (015/09/2026), SOP #23 (033/09/2026), SOP #27–#28 (039 & 016/09/2026), SOP #38 (050/09/2026).',
+            'Paparan Kepatuhan SOP SPPG — Modul 1: Penerimaan dan Penyimpanan Bahan Baku (Direktorat Tata Kelola Pemenuhan Gizi, BGN, Desember 2026): SOP.11, SOP.12, SOP.18, SOP.19, SOP.20, SOP.21, SOP.25 & Manual 1.',
             'WHO, Five Keys to Safer Food Manual.',
             'Food Standards Agency (UK), Cooking Safely & Temperature Guidance.',
         ];
