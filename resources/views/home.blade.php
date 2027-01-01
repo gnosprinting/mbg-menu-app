@@ -562,19 +562,21 @@
         <article class="p-card dark">
           <span class="p-tier">3 · Multi-SPPG &amp; Mandiri</span>
           <h3>Yayasan / Custom Domain</h3>
-          <p class="p-sub">Untuk yayasan/mitra pengelola banyak dapur atau instalasi penuh di server &amp; domain sendiri.</p>
+          <p class="p-sub">Untuk yayasan/mitra pengelola 1 hingga banyak dapur atau instalasi penuh di server &amp; domain sendiri.</p>
           <div class="p-price">
             <b>Rp 13.900.000</b>
-            <span>per tahun · domain sendiri atau self-hosted cPanel / Docker (≈ Rp 1,16 jt/bln)</span>
+            <span>per tahun · 1 SPPG utama + domain sendiri &amp; white-label (≈ Rp 1,16 jt/bln)</span>
           </div>
           <ul class="p-feats">
-            <li><i class="fa-solid fa-check"></i><span>Domain sendiri (mis. <code>mbg.yayasananda.id</code>) &amp; white-label</span></li>
-            <li><i class="fa-solid fa-check"></i><span>Bisa deploy di cPanel, VPS, atau Docker milik yayasan</span></li>
+            <li><i class="fa-solid fa-check"></i><span>Termasuk <b>1 SPPG utama</b> dengan domain sendiri (mis. <code>mbg.yayasananda.id</code>) &amp; white-label penuh</span></li>
+            <li><i class="fa-solid fa-check"></i><span>Akun pengguna tak terbatas &amp; opsi deploy di cPanel, VPS, atau Docker milik yayasan</span></li>
             <li><i class="fa-solid fa-check"></i><span>Penyesuaian format kop/BAST/SPJ sesuai kebutuhan daerah</span></li>
-            <li><i class="fa-solid fa-check"></i><span>Pendampingan migrasi data &amp; pelatihan tim inti</span></li>
-            <li><i class="fa-solid fa-check"></i><span>Dukungan teknis langsung bersama engineer {{ $companyName }}</span></li>
+            <li><i class="fa-solid fa-check"></i><span>Pendampingan migrasi data, pelatihan tim inti &amp; dukungan langsung engineer {{ $companyName }}</span></li>
           </ul>
-          <a class="btn btn-light" href="{{ $waText('Halo Teknobara, saya ingin berdiskusi mengenai paket Yayasan / Custom Domain (1 Tahun) untuk aplikasi Menu MBG.') }}" target="_blank" rel="noopener">
+          <div class="credit-note" style="background:rgba(255,255,255,.09);border-color:rgba(167,139,250,.45);color:#E2E8F0">
+            <b style="color:#C4B5FD"><i class="fa-solid fa-layer-group"></i> Add-on Cabang Multi-SPPG:</b> Dapur SPPG ke-2, ke-3, dst. di bawah yayasan yang sama cukup <b style="color:#fff">Rp 3.500.000 – Rp 4.500.000 / tahun per dapur</b> (subdomain &amp; database terisolasi penuh).
+          </div>
+          <a class="btn btn-light" href="{{ $waText('Halo Teknobara, saya ingin berdiskusi mengenai paket Yayasan / Custom Domain (1 Tahun) dan skema cabang Multi-SPPG untuk aplikasi Menu MBG.') }}" target="_blank" rel="noopener">
             <i class="fa-brands fa-whatsapp"></i> Diskusikan Paket Mandiri
           </a>
         </article>
@@ -589,8 +591,8 @@
             Aktivasi lingkungan SPPG dilakukan maksimal 1–2 hari kerja setelah data profil SPPG dan daftar penerima diterima. Tim kami membantu impor data awal dari Excel Anda.
           </div>
           <div>
-            <b>Pembaruan Regulasi &amp; Pajak</b><br>
-            Paket Pro &amp; Mandiri mendapatkan pembaruan fitur penyesuaian Juknis BGN selama masa aktif. Harga tertera bersifat transparan; faktur pajak/PPN dapat diterbitkan sesuai kebutuhan administrasi yayasan.
+            <b>Pembaruan Regulasi, Multi-SPPG &amp; Pajak</b><br>
+            Paket Pro &amp; Mandiri mendapatkan pembaruan penyesuaian Juknis BGN selama masa aktif. Untuk yayasan pengelola lebih dari 1 dapur, setiap cabang SPPG tambahan dikenakan biaya add-on Rp 3,5–4,5 jt/tahun dengan database terisolasi penuh. Faktur pajak/PPN dapat diterbitkan sesuai kebutuhan administrasi yayasan.
           </div>
         </div>
       </details>

@@ -24,9 +24,10 @@ Satu repository GitHub (`gnosprinting/mbg-menu-app`) dipakai bersama untuk **Ser
   - Maksimal **25 akun pengguna aktif**.
   - Membuka **Saklar Mode Regulasi BGN 2026 / Mode Lama** di Pengaturan.
   - Membuka paket **Laporan Resmi BGN 2026**: Laporan Harian SPPG, BAST, SPJ Keuangan 3 Komponen (PDF & Excel), Laporan Pelaksanaan Lampiran XVI, dan PDF Rencana HACCP 12 Langkah.
-- **`custom`** (Yayasan / Custom Domain — Rp 13.900.000/thn):
-  - Jumlah akun pengguna **tak terbatas**.
+- **`custom`** (Yayasan / Custom Domain — Rp 13.900.000/thn untuk 1 SPPG utama; Add-on Cabang SPPG ke-2 dst. Rp 3.500.000 – Rp 4.500.000/thn per dapur):
+  - Jumlah akun pengguna **tak terbatas** per SPPG.
   - Seluruh fitur Pro + **White-Label penuh** (halaman penawaran `/home` & `/demo` otomatis dialihkan ke `/login`, nama aplikasi bebas lewat `APP_BRAND_NAME`, siap dipasang di domain & cPanel/VPS milik yayasan).
+  - Untuk yayasan pengelola banyak dapur, setiap cabang SPPG dipasang pada subdomain & database terisolasi sendiri (mis. `dapur2.yayasananda.id`) agar audit BGN/SLHS/SPJ tidak tercampur.
 
 ---
 
