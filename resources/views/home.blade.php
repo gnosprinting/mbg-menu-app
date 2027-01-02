@@ -286,7 +286,7 @@
             <i style="background:#F59E0B"></i>
             <i style="background:#10B981"></i>
           </div>
-          <span class="preview-url">mbg.teknobara.co.id · SPPG</span>
+          <span class="preview-url">banur.teknobara.co.id · SPPG</span>
         </div>
 
         <div class="preview-tabs" role="tablist">
