@@ -19,5 +19,7 @@ return [
     'white_label' => env('APP_WHITE_LABEL', null),
 
     // Nama merek kustom di sidebar & halaman login (khusus paket custom / white-label).
-    'brand_name' => env('APP_BRAND_NAME', 'Menu MBG'),
+    'brand_name' => env('APP_BRAND_NAME', 'BANUR'),
+    'brand_subtitle' => env('APP_BRAND_SUBTITLE', 'Banua Nutrition'),
+    'brand_tagline' => env('APP_BRAND_TAGLINE', 'Dari Banua untuk Gizi Indonesia.'),
 ];

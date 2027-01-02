@@ -58,7 +58,7 @@ class BackupDatabase extends Command
         $pdo = $conn->getPdo();
 
         $lines = [
-            '-- Menu MBG SPPG Database Backup',
+            '-- BANUR (Banua Nutrition) SPPG Database Backup',
             '-- Generated: '.now()->toIso8601String(),
             '-- Driver: '.$driver,
             '',

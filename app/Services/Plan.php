@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Schema;
  * Diatur melalui .env pada tiap instalasi klien:
  * - APP_PLAN=starter|pro|custom
  * - APP_WHITE_LABEL=true|false (otomatis true pada paket custom)
- * - APP_BRAND_NAME="Menu MBG"
+ * - APP_BRAND_NAME="BANUR"
  *
  * Saat APP_DEMO=true, seluruh fitur otomatis dibuka agar pengunjung demo
  * dapat mencoba seluruh fitur tanpa terhalang batas paket.
@@ -130,8 +130,26 @@ class Plan
     /** Nama aplikasi di sidebar, judul, & halaman login (bisa dikustomisasi pada paket Custom). */
     public static function brandName(): string
     {
-        $custom = trim((string) config('plan.brand_name', 'Menu MBG'));
+        $custom = trim((string) config('plan.brand_name', 'BANUR'));
 
-        return $custom !== '' ? $custom : 'Menu MBG';
+        return $custom !== '' ? $custom : 'BANUR';
+    }
+
+    public static function brandSubtitle(): string
+    {
+        if (self::isWhiteLabel()) {
+            return '';
+        }
+
+        return (string) config('plan.brand_subtitle', 'Banua Nutrition');
+    }
+
+    public static function brandTagline(): string
+    {
+        if (self::isWhiteLabel()) {
+            return '';
+        }
+
+        return (string) config('plan.brand_tagline', 'Dari Banua untuk Gizi Indonesia.');
     }
 }

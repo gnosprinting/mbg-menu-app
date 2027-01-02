@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Akses Ditolak (403) · Menu MBG</title>
+<title>Akses Ditolak (403) · BANUR (Banua Nutrition)</title>
 <style>
   body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;font-family:"Inter","Segoe UI",system-ui,sans-serif;background:#F5F7FF;color:#0F172A}
   .box{max-width:460px;width:100%;background:#fff;border:1px solid #E2E8F0;border-radius:22px;padding:32px 28px;text-align:center;box-shadow:0 18px 44px rgba(15,23,42,.08)}

@@ -1,4 +1,4 @@
-/* ===== Menu MBG · design system v2 (bright) ===== */
+/* ===== BANUR (Banua Nutrition) · design system v2 ===== */
 :root{
   --bg:#F5F7FF;
   --card:#FFFFFF;
@@ -11,8 +11,10 @@
   --muted-2:#A7AEC7;
 
   --violet:#7B4DFF;
-  --violet-d:#5B2BE0;
+  --violet-d:#5B3BE8;
   --indigo:#4F46E5;
+  --navy:#0F172A;
+  --lavender:#C4B5FD;
   --sky:#22A6FF;
   --emerald:#12B981;
   --amber:#FFB020;

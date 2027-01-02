@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Demo — pengelola mode demo aplikasi Menu MBG.
+ * Demo — pengelola mode demo aplikasi BANUR (Banua Nutrition).
  *
  * Saat APP_DEMO=true:
  * - Data inputan pengunjung di-reset otomatis kembali ke setelan awal setiap 1 siklus (default 10 hari)

@@ -3,8 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Demo Interaktif · Menu MBG SPPG</title>
-<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<title>Demo Interaktif · BANUR (Banua Nutrition)</title>
+<link rel="icon" href="/brand/banur/favicon.ico" sizes="16x16 32x32 48x48 64x64">
+<link rel="icon" type="image/svg+xml" href="/brand/banur/favicon.svg" sizes="any">
+<link rel="apple-touch-icon" sizes="180x180" href="/brand/banur/apple-touch-icon.png">
+<link rel="manifest" href="/brand/banur/site.webmanifest">
+<meta name="theme-color" content="#5B3BE8">
 <link rel="stylesheet" href="/vendor/fontawesome/css/all.min.css">
 <style>
   :root{
@@ -80,9 +84,8 @@
 <body>
 <header class="nav-bar">
   <div class="wrap nav-inner">
-    <a class="brand" href="/home">
-      <span class="brand-mark">M</span>
-      <span>Menu MBG<small>Platform Operasional SPPG</small></span>
+    <a class="brand" href="/home" aria-label="BANUR — Banua Nutrition">
+      <img src="/brand/banur/BANUR-Horizontal-Ungu.svg" alt="BANUR — Banua Nutrition" style="height:34px;width:auto;display:block">
     </a>
     <div class="nav-actions">
       <a class="btn btn-ghost" href="/home"><i class="fa-solid fa-arrow-left"></i> Beranda &amp; Penawaran</a>
@@ -96,9 +99,9 @@
     <div class="hero-box">
       <div class="hero-top">
         <div>
-          <div class="pill"><i class="fa-solid fa-bolt"></i> {{ $demoAktif ? 'MODE DEMO AKTIF · RESET SETIAP '.strtoupper($resetLabel) : 'PINTU MASUK DEMO MENU MBG' }}</div>
-          <h1>Coba Langsung Menu MBG dengan 5 Peran SPPG</h1>
-          <p>Uji penyusunan siklus menu, perhitungan 30% AKG &amp; GGL (Perban BGN 5/2026), kebutuhan belanja BDD, stok/PO, deteksi alergi, HACCP, hingga ekspor 14+ laporan resmi BGN tanpa perlu mendaftar.</p>
+          <div class="pill"><i class="fa-solid fa-bolt"></i> {{ $demoAktif ? 'MODE DEMO AKTIF · RESET SETIAP '.strtoupper($resetLabel) : 'PINTU MASUK DEMO BANUR' }}</div>
+          <h1>Coba Langsung BANUR dengan 5 Peran SPPG</h1>
+          <p><b>Banua Nutrition — Dari Banua untuk Gizi Indonesia.</b> Uji penyusunan siklus menu, perhitungan 30% AKG &amp; GGL (Perban BGN 5/2026), kebutuhan belanja BDD, stok/PO, deteksi alergi, HACCP, hingga ekspor 14+ laporan resmi BGN tanpa perlu mendaftar.</p>
         </div>
         @if($demoAktif)
         <div class="timer-card">
@@ -200,7 +203,7 @@
 
 <footer class="wrap foot">
   <div class="foot-by">
-    <span>© {{ date('Y') }} Menu MBG · Dikembangkan oleh</span>
+    <span>© {{ date('Y') }} BANUR (Banua Nutrition) · Dikembangkan oleh</span>
     <a href="{{ config('demo.company_url', 'https://teknobara.co.id/') }}" target="_blank" rel="noopener" title="Kunjungi {{ config('demo.company_name', 'Teknobara') }}">
       <img src="/img/teknobara-logo.svg" alt="{{ config('demo.company_name', 'Teknobara') }}">
     </a>

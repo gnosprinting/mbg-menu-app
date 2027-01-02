@@ -4,7 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Masuk · {{ \App\Services\Plan::brandName() }}</title>
-<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="icon" href="/brand/banur/favicon.ico" sizes="16x16 32x32 48x48 64x64">
+<link rel="icon" type="image/svg+xml" href="/brand/banur/favicon.svg" sizes="any">
+<link rel="apple-touch-icon" sizes="180x180" href="/brand/banur/apple-touch-icon.png">
+<link rel="manifest" href="/brand/banur/site.webmanifest">
+<meta name="theme-color" content="#5B3BE8">
 <link rel="stylesheet" href="/vendor/fontawesome/css/all.min.css">
 <link rel="stylesheet" href="/css/ui.css?v=14">
 <style>
@@ -49,10 +53,15 @@
     <div class="left">
       @if($logo)
         <img src="{{ Storage::url($logo) }}" alt="Logo" style="width:48px;height:48px;border-radius:14px;object-fit:cover;background:rgba(255,255,255,.18)">
+      @elseif(! \App\Services\Plan::isWhiteLabel())
+        <div class="logo" style="padding:7px"><img src="/brand/banur/BANUR-Ikon-Putih.svg" alt="BANUR" style="width:100%;height:100%;object-fit:contain"></div>
       @else
         <div class="logo">{{ mb_strtoupper(mb_substr($brandName, 0, 1)) }}</div>
       @endif
       <h1>{{ $brandName }}</h1>
+      @if(\App\Services\Plan::brandSubtitle() !== '')
+        <div style="font-size:12.5px;font-weight:700;color:#C4B5FD;margin:-4px 0 10px;letter-spacing:.02em">{{ \App\Services\Plan::brandSubtitle() }} · {{ \App\Services\Plan::brandTagline() }}</div>
+      @endif
       <p>Perencanaan menu, capaian gizi, kebutuhan bahan, deteksi alergi, keamanan pangan HACCP, dan stok dalam satu alur kerja {{ $sppgNama }}.</p>
       <div class="badges"><span>TKPI 2018</span><span>AKG 2019</span><span>DBMP ed. 5</span><span>Siklus 5/10 · 6/12</span></div>
     </div>

@@ -315,7 +315,7 @@ class ClientProductionSetupTest extends TestCase
             $dl->assertOk();
             $rawSql = gzdecode(file_get_contents(\App\Console\Commands\BackupDatabase::backupDir().DIRECTORY_SEPARATOR.$bkFile));
             $this->assertIsString($rawSql);
-            $this->assertStringContainsString('Menu MBG SPPG Database Backup', $rawSql);
+            $this->assertStringContainsString('BANUR (Banua Nutrition) SPPG Database Backup', $rawSql);
 
             // Non-admin & Starter diblokir
             $this->actingAs($gizi)->post('/pengaturan/backup')->assertForbidden();

@@ -1,0 +1,21 @@
+{
+  "name": "BANUR — Banua Nutrition",
+  "short_name": "BANUR",
+  "lang": "id",
+  "theme_color": "#5B3BE8",
+  "background_color": "#FFFFFF",
+  "icons": [
+    {
+      "src": "banur-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "banur-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

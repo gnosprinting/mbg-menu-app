@@ -2,7 +2,7 @@
 
 /*
 |--------------------------------------------------------------------------
-| Rute Menu MBG
+| Rute BANUR (Banua Nutrition)
 |--------------------------------------------------------------------------
 | Rute GET hanya membaca data (PageController/ExportController). Rute POST
 | mengubah data (ActionController). Middleware "auth" mewajibkan login dan

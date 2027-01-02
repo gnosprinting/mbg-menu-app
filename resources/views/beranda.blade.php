@@ -92,8 +92,22 @@
       <div class="sub">Perban BGN 5/2026 &amp; 13/2026 · Pagu bahan 2 tingkat (Rp {{ $rp($anggaranBgn['cfg']['pagu_kecil']) }} / Rp {{ $rp($anggaranBgn['cfg']['pagu_besar']) }}) · jadwal 3B {{ $anggaranBgn['cfg']['jadwal_3b'] }}</div>
     </div>
     <div class="right">
-      @if(!empty($slhs))<span class="chip {{ $slhs['cls'] }}">{{ $slhs['label'] }}</span>@endif
-      <a class="link" href="/laporan?hari={{ $hari }}">Format BGN →</a>
+      @php
+        $slhsBelum = !empty($slhs) && ($slhs['kode'] ?? '') === 'belum';
+        $bisaPengaturan = \App\Services\Akses::boleh('pengaturan.lihat');
+      @endphp
+      @if(!empty($slhs))
+        @if(($slhs['kode'] ?? '') !== 'aktif' && $bisaPengaturan)
+          <a class="chip {{ $slhs['cls'] }}" href="/pengaturan" style="text-decoration:none" title="Klik untuk mengisi atau memperbarui SLHS">{{ $slhs['label'] }}</a>
+        @else
+          <span class="chip {{ $slhs['cls'] }}">{{ $slhs['label'] }}</span>
+        @endif
+      @endif
+      @if($slhsBelum && $bisaPengaturan)
+        <a class="link" href="/pengaturan" title="Lengkapi Nomor & Masa Berlaku SLHS terlebih dahulu">Format BGN →</a>
+      @else
+        <a class="link" href="/laporan?hari={{ $hari }}">Format BGN →</a>
+      @endif
     </div>
   </div>
   <div class="grid g-3">

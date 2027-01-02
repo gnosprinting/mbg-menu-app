@@ -1,4 +1,4 @@
-# Panduan Deploy & Onboarding Klien SPPG Baru (Menu MBG — Teknobara)
+# Panduan Deploy & Onboarding Klien SPPG Baru (BANUR — Banua Nutrition · Teknobara)
 
 Satu repository GitHub (`gnosprinting/mbg-menu-app`) dipakai bersama untuk **Server Demo** maupun **seluruh klien produksi** (Starter, Pro, dan Yayasan/Custom Domain). Tidak perlu membuat ulang aplikasi untuk setiap pembeli.
 
@@ -14,7 +14,7 @@ Satu repository GitHub (`gnosprinting/mbg-menu-app`) dipakai bersama untuk **Ser
 | `APP_SHOW_LANDING` | `true` | `false` | `false` | `false` |
 | `APP_PLAN` | `pro` *(otomatis full saat demo)* | `starter` | `pro` | `custom` |
 | `APP_WHITE_LABEL` | `false` | `false` | `false` | `true` |
-| `APP_BRAND_NAME` | `"Menu MBG"` | `"Menu MBG"` | `"Menu MBG"` | `"Menu MBG Yayasan X"` |
+| `APP_BRAND_NAME` | `"BANUR"` | `"BANUR"` | `"BANUR"` | `"BANUR Yayasan X"` |
 
 ### Ringkasan Kapabilitas per Paket (`APP_PLAN`)
 - **`starter`** (Setup SPPG Starter — Rp 2.550.000/thn):
@@ -44,7 +44,7 @@ Satu repository GitHub (`gnosprinting/mbg-menu-app`) dipakai bersama untuk **Ser
 ### Langkah 3 — Atur File `.env` Klien
 Salin `.env.example` menjadi `.env`, isi kredensial DB klien, dan sesuaikan paket:
 ```dotenv
-APP_NAME="Menu MBG"
+APP_NAME="BANUR"
 APP_ENV=production
 APP_KEY=base64:...   # jalankan: php artisan key:generate
 APP_DEBUG=false
@@ -54,7 +54,7 @@ APP_DEMO=false
 APP_SHOW_LANDING=false
 APP_PLAN=pro
 APP_WHITE_LABEL=false
-APP_BRAND_NAME="Menu MBG"
+APP_BRAND_NAME="BANUR"
 
 DB_CONNECTION=mysql
 DB_HOST=127.0.0.1

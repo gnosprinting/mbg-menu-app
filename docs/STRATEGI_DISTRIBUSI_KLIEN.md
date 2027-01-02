@@ -1,6 +1,6 @@
-# Strategi Distribusi, Hosting & Skala Multi-Klien SPPG (Menu MBG — Teknobara)
+# Strategi Distribusi, Hosting & Skala Multi-Klien SPPG (BANUR — Banua Nutrition · Teknobara)
 
-Dokumen arsitektur bisnis & teknis internal untuk pembagian aplikasi **Menu MBG** saat sudah memiliki beberapa klien SPPG dan Yayasan secara bersamaan.
+Dokumen arsitektur bisnis & teknis internal untuk pembagian aplikasi **BANUR (Banua Nutrition)** saat sudah memiliki beberapa klien SPPG dan Yayasan secara bersamaan.
 
 ---
 

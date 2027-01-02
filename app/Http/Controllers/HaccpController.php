@@ -81,10 +81,10 @@ class HaccpController extends Controller
         abort_unless($isOwner && $isToday, 403, 'Hanya Admin, Ahli Gizi, atau Pengawas HACCP yang dapat menghapus catatan ini.');
     }
 
-    /** Halaman utama /haccp dengan 7 tab ringan (query hanya dijalankan untuk tab aktif). */
+    /** Halaman utama /haccp dengan 8 tab ringan (query hanya dijalankan untuk tab aktif). */
     public function index(Request $r)
     {
-        $tabs = ['checklist', 'penerimaan', 'golden', 'suhu', 'ruang', 'kalibrasi', 'rencana'];
+        $tabs = ['checklist', 'penerimaan', 'golden', 'suhu', 'ruang', 'kalibrasi', 'organoleptik', 'rencana'];
         $tab = in_array($r->tab, $tabs, true) ? $r->tab : 'checklist';
         $tanggal = SuhuHaccp::safeDate($r->input('tanggal'));
         $rentang = in_array($r->rentang, ['hari', '14', '30', 'semua'], true) ? $r->rentang : 'hari';
@@ -178,6 +178,7 @@ class HaccpController extends Controller
             $data['kalibrasi'] = Schema::hasTable('kalibrasi_alat_log')
                 ? DB::table('kalibrasi_alat_log')->orderByDesc('tanggal')->orderByDesc('id')->limit(30)->get()
                 : collect();
+        } elseif ($tab === 'organoleptik') {
             $data['sampel'] = Schema::hasTable('bank_sampel_log')
                 ? DB::table('bank_sampel_log')->orderByDesc('tanggal')->orderByDesc('id')->limit(30)->get()
                 : collect();
@@ -793,7 +794,7 @@ class HaccpController extends Controller
             'updated_at' => now(),
         ]);
 
-        return redirect('/haccp?tab=kalibrasi')->with('ok', 'Bank sampel disimpan (disimpan 3 hari hingga '.$sampai.').');
+        return redirect('/haccp?tab=organoleptik')->with('ok', 'Bank sampel disimpan (disimpan 3 hari hingga '.$sampai.').');
     }
 
     /** Perbarui status bank sampel (tersimpan / dimusnahkan / diuji_lab). */
@@ -802,7 +803,7 @@ class HaccpController extends Controller
         $data = $r->validate(['status' => 'required|in:tersimpan,dimusnahkan,diuji_lab']);
         DB::table('bank_sampel_log')->where('id', $id)->update(['status' => $data['status'], 'updated_at' => now()]);
 
-        return redirect('/haccp?tab=kalibrasi')->with('ok', 'Status bank sampel diperbarui.');
+        return redirect('/haccp?tab=organoleptik')->with('ok', 'Status bank sampel diperbarui.');
     }
 
     /** Simpan Uji Organoleptik (skor 1–5 Warna, Aroma, Rasa, Tekstur — Modul 1 & SOP #23). */
@@ -843,7 +844,7 @@ class HaccpController extends Controller
             'updated_at' => now(),
         ]);
 
-        return redirect('/haccp?tab=kalibrasi')
+        return redirect('/haccp?tab=organoleptik')
             ->with($kesimpulan === 'aman' ? 'ok' : 'galat', 'Uji organoleptik '.$data['nama_makanan'].' disimpan: '.($kesimpulan === 'aman' ? 'AMAN DIKONSUMSI' : 'TIDAK AMAN — JANGAN DISTRIBUSIKAN (SOP #27)').'.');
     }
 

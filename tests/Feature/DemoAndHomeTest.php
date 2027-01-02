@@ -28,7 +28,7 @@ class DemoAndHomeTest extends TestCase
 
         $this->get('/')
             ->assertStatus(200)
-            ->assertSee('Menu MBG')
+            ->assertSee('BANUR')
             ->assertSee('Penawaran Implementasi')
             ->assertSee('Setup SPPG Starter')
             ->assertSee('Rp 2.550.000')

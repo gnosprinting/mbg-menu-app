@@ -9,7 +9,7 @@ class DemoReset extends Command
 {
     protected $signature = 'mbg:demo-reset {--force : Paksa reset walau APP_DEMO=false}';
 
-    protected $description = 'Reset database demo Menu MBG ke setelan awal (migrate:fresh + seed + TKPI + harga)';
+    protected $description = 'Reset database demo BANUR (Banua Nutrition) ke setelan awal (migrate:fresh + seed + TKPI + harga)';
 
     public function handle(): int
     {
@@ -25,7 +25,7 @@ class DemoReset extends Command
             return self::SUCCESS;
         }
 
-        $this->info('Mereset database demo Menu MBG ke setelan awal...');
+        $this->info('Mereset database demo BANUR (Banua Nutrition) ke setelan awal...');
         $ok = Demo::resetNow();
         if (! $ok) {
             $this->warn('Proses reset demo lain sedang berjalan.');

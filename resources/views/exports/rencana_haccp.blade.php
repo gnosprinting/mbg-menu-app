@@ -231,7 +231,7 @@
 
 <h2>Langkah 12 — Dokumentasi, Arsip Wajib SPPG &amp; Riwayat Revisi (Prinsip 7)</h2>
 <div class="note">
-  <b>10 Arsip Wajib SPPG (tersimpan di aplikasi Menu MBG &amp; arsip cetak):</b> (1) Rencana HACCP 12 Langkah, (2) Checklist &amp; Deviasi HACCP Harian, (3) Laporan Pemantauan Suhu Harian 4 Tahap, (4) Laporan Suhu Freezer/Chiller Periodik, (5) Form Penerimaan Bahan Baku &amp; PO, (6) BAST Penyaluran &amp; Label Ompreng Golden Hour, (7) Log Kalibrasi Termometer &amp; Timbangan, (8) Log Uji Organoleptik, (9) Log Bank Sampel (≥ 100 g, 3 hari), (10) Sertifikat SLHS, Hasil Uji Lab, &amp; Daftar Pelatihan.
+  <b>10 Arsip Wajib SPPG (tersimpan di aplikasi BANUR &amp; arsip cetak):</b> (1) Rencana HACCP 12 Langkah, (2) Checklist &amp; Deviasi HACCP Harian, (3) Laporan Pemantauan Suhu Harian 4 Tahap, (4) Laporan Suhu Freezer/Chiller Periodik, (5) Form Penerimaan Bahan Baku &amp; PO, (6) BAST Penyaluran &amp; Label Ompreng Golden Hour, (7) Log Kalibrasi Termometer &amp; Timbangan, (8) Log Uji Organoleptik, (9) Log Bank Sampel (≥ 100 g, 3 hari), (10) Sertifikat SLHS, Hasil Uji Lab, &amp; Daftar Pelatihan.
   <br><b>Riwayat Perubahan Dokumen:</b>
   @if(!empty($rencana['riwayatRevisi']))
     @foreach($rencana['riwayatRevisi'] as $rv)[{{ $rv['tanggal'] ?? '' }} · {{ $rv['oleh'] ?? '' }}] {{ $rv['catatan'] ?? '' }}@if(!$loop->last); @endif @endforeach

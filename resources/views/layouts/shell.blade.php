@@ -4,7 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>@yield('title', \App\Services\Plan::brandName()) · {{ \App\Services\Plan::brandName() }}</title>
-<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="icon" href="/brand/banur/favicon.ico" sizes="16x16 32x32 48x48 64x64">
+<link rel="icon" type="image/svg+xml" href="/brand/banur/favicon.svg" sizes="any">
+<link rel="apple-touch-icon" sizes="180x180" href="/brand/banur/apple-touch-icon.png">
+<link rel="manifest" href="/brand/banur/site.webmanifest">
+<meta name="theme-color" content="#5B3BE8">
 <link rel="stylesheet" href="/vendor/fontawesome/css/all.min.css">
 <link rel="stylesheet" href="/css/ui.css?v=14">
 <script>document.documentElement.dataset.theme = localStorage.getItem("mbg-theme") || "light";</script>
@@ -74,6 +78,8 @@ if ($poMenungguCount > 0) {
     <div class="brand">
       @if($logo)
         <img src="{{ Storage::url($logo) }}" alt="Logo" style="width:36px;height:36px;border-radius:12px;object-fit:cover">
+      @elseif(! \App\Services\Plan::isWhiteLabel())
+        <img src="/brand/banur/BANUR-Ikon-Ungu.svg" alt="BANUR" style="width:36px;height:36px;object-fit:contain;flex:none">
       @else
         <div class="logo">{{ mb_strtoupper(mb_substr($brandName, 0, 1)) }}</div>
       @endif
@@ -145,8 +151,10 @@ if ($poMenungguCount > 0) {
       <div class="m-brand">
         @if($logo)
           <img src="{{ Storage::url($logo) }}" alt="Logo" style="width:32px;height:32px;border-radius:10px;object-fit:cover">
+        @elseif(! \App\Services\Plan::isWhiteLabel())
+          <img src="/brand/banur/BANUR-Ikon-Ungu.svg" alt="BANUR" style="width:32px;height:32px;object-fit:contain">
         @else
-          <div class="logo">M</div>
+          <div class="logo">{{ mb_strtoupper(mb_substr($brandName, 0, 1)) }}</div>
         @endif
       </div>
       <div class="search" id="global-search-wrap">

@@ -12,7 +12,8 @@
     'golden'     => ['ico' => 'fa-clock',            'lbl' => 'Golden Hour & FIFO'],
     'suhu'       => ['ico' => 'fa-temperature-high', 'lbl' => 'Suhu Makanan (4 Tahap)'],
     'ruang'      => ['ico' => 'fa-snowflake',        'lbl' => 'Suhu Ruang & Gudang'],
-    'kalibrasi'  => ['ico' => 'fa-vial-circle-check','lbl' => 'Kalibrasi & Organoleptik'],
+    'kalibrasi'    => ['ico' => 'fa-scale-balanced',    'lbl' => 'Kalibrasi'],
+    'organoleptik' => ['ico' => 'fa-vial-circle-check', 'lbl' => 'Organoleptik'],
     'rencana'    => ['ico' => 'fa-file-contract',    'lbl' => 'Rencana HACCP (12 Langkah)'],
   ];
 @endphp
@@ -87,11 +88,13 @@
   @include('haccp._tab_ruang')
 @elseif($tab === 'kalibrasi')
   @include('haccp._tab_kalibrasi')
+@elseif($tab === 'organoleptik')
+  @include('haccp._tab_organoleptik')
 @elseif($tab === 'rencana')
   @include('haccp._tab_rencana')
 @endif
 
-@if(in_array($tab, ['penerimaan', 'suhu', 'ruang', 'kalibrasi'], true))
+@if(in_array($tab, ['penerimaan', 'suhu', 'ruang', 'kalibrasi', 'organoleptik'], true))
   <script src="/js/suhu-ocr.js?v=3" defer></script>
 @endif
 

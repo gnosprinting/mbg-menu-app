@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Halaman Tidak Ditemukan (404) · Menu MBG</title>
+<title>Halaman Tidak Ditemukan (404) · BANUR (Banua Nutrition)</title>
 <style>
   body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;font-family:"Inter","Segoe UI",system-ui,sans-serif;background:#F5F7FF;color:#0F172A}
   .box{max-width:460px;width:100%;background:#fff;border:1px solid #E2E8F0;border-radius:22px;padding:32px 28px;text-align:center;box-shadow:0 18px 44px rgba(15,23,42,.08)}
@@ -20,7 +20,7 @@
   <div class="box">
     <span class="code">404 · TIDAK DITEMUKAN</span>
     <h1>Halaman Tidak Ditemukan</h1>
-    <p>Alamat yang Anda buka tidak tersedia atau data sudah dipindahkan. Silakan kembali ke beranda aplikasi Menu MBG.</p>
+    <p>Alamat yang Anda buka tidak tersedia atau data sudah dipindahkan. Silakan kembali ke beranda aplikasi BANUR (Banua Nutrition).</p>
     <div class="btns">
       <a class="primary" href="/">← Kembali ke Beranda</a>
       <a class="ghost" href="/demo">Coba Demo 10 Hari</a>

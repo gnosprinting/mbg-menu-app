@@ -59,7 +59,7 @@
         <label class="field">Jadwal distribusi 3B (2×/minggu)<input name="jadwal_3b" value="{{ $reg['jadwal_3b'] }}" placeholder="Senin & Kamis"></label>
         <label class="field">Batas lemak GGL (% energi)<input type="number" name="batas_lemak_max" value="{{ $reg['batas_lemak_max'] }}" min="10" max="60" required></label>
         <label class="field">Batas natrium umum GGL (mg/porsi)<input type="number" name="batas_natrium_umum" value="{{ $reg['batas_natrium_umum'] }}" min="200" max="3000" required></label>
-        <label class="field">Nomor SLHS<input name="slhs_nomor" value="{{ $reg['slhs_nomor'] }}" placeholder="mis. SLHS/2026/001"></label>
+        <label class="field" id="slhs" style="scroll-margin-top:24px">Nomor SLHS<input name="slhs_nomor" value="{{ $reg['slhs_nomor'] }}" placeholder="mis. SLHS/2026/001"></label>
         <label class="field">Masa berlaku SLHS<input type="date" name="slhs_berlaku" value="{{ $reg['slhs_berlaku'] }}"></label>
         <label class="field">Nama Kepala SPPG (TTD Laporan)<input name="kepala_sppg_nama" value="{{ $reg['kepala_sppg_nama'] }}" placeholder="Nama Kepala SPPG"></label>
         <label class="field">Nama Ahli Gizi / Pengawas Gizi<input name="ahli_gizi_nama" value="{{ $reg['ahli_gizi_nama'] }}" placeholder="Nama Ahli Gizi"></label>

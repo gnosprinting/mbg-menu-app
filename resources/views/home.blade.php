@@ -3,9 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Menu MBG · Aplikasi Perencanaan Menu, Gizi &amp; Operasional SPPG (BGN 2026)</title>
-<meta name="description" content="Platform manajemen Menu MBG dan operasional dapur SPPG: siklus menu 5/10 & 6/12 hari, hitung gizi TKPI & GGL, belanja BDD, stok/PO, HACCP/SLHS, dan 14+ laporan resmi BGN.">
-<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<title>BANUR (Banua Nutrition) · Dari Banua untuk Gizi Indonesia · Platform SPPG BGN 2026</title>
+<meta name="description" content="BANUR (Banua Nutrition) — Dari Banua untuk Gizi Indonesia. Platform perencanaan menu, gizi TKPI & GGL, belanja BDD, stok/PO, HACCP/SLHS, dan 14+ laporan resmi BGN untuk dapur SPPG.">
+<link rel="icon" href="/brand/banur/favicon.ico" sizes="16x16 32x32 48x48 64x64">
+<link rel="icon" type="image/svg+xml" href="/brand/banur/favicon.svg" sizes="any">
+<link rel="apple-touch-icon" sizes="180x180" href="/brand/banur/apple-touch-icon.png">
+<link rel="manifest" href="/brand/banur/site.webmanifest">
+<meta name="theme-color" content="#5B3BE8">
 <link rel="stylesheet" href="/vendor/fontawesome/css/all.min.css">
 <style>
   :root{
@@ -218,9 +222,8 @@
 
 <header class="navbar">
   <div class="wrap nav-in">
-    <a class="brand" href="/home">
-      <span class="brand-mark">M</span>
-      <span>Menu MBG</span>
+    <a class="brand" href="/home" aria-label="BANUR — Banua Nutrition">
+      <img src="/brand/banur/BANUR-Horizontal-Ungu.svg" alt="BANUR — Banua Nutrition" style="height:36px;width:auto;display:block">
       <span class="brand-badge">BGN 2026</span>
     </a>
     <nav class="nav-links" aria-label="Navigasi utama">
@@ -258,11 +261,11 @@
       <div>
         <div class="eyebrow">
           <span class="dot"></span>
-          Platform Menu MBG &amp; Operasional SPPG · Selaras Juknis BGN 2026
+          BANUR · Banua Nutrition · Dari Banua untuk Gizi Indonesia
         </div>
         <h1>Satu Aplikasi untuk <span>Siklus Menu, Gizi TKPI, Belanja</span> &amp; Laporan Resmi BGN.</h1>
         <p class="hero-sub">
-          Menu MBG membantu dapur SPPG merancang siklus menu 5/10 atau 6/12 hari, memvalidasi 30% AKG &amp; ambang GGL, menghitung belanja BDD &amp; pagu 2 tingkat, menjaga keamanan pangan HACCP/SLHS, hingga mencetak 14+ laporan PDF &amp; Excel siap audit.
+          <b>BANUR (Banua Nutrition)</b> membantu dapur SPPG merancang siklus menu 5/10 atau 6/12 hari, memvalidasi 30% AKG &amp; ambang GGL, menghitung belanja BDD &amp; pagu 2 tingkat, menjaga keamanan pangan HACCP/SLHS, hingga mencetak 14+ laporan PDF &amp; Excel siap audit.
         </p>
         <div class="hero-ctas">
           <a class="btn btn-primary" href="/demo"><i class="fa-solid fa-play"></i> Coba Demo Interaktif</a>
@@ -276,7 +279,7 @@
       </div>
 
       {{-- Interactive Live Preview Widget --}}
-      <div class="preview" aria-label="Pratinjau antarmuka Menu MBG">
+      <div class="preview" aria-label="Pratinjau antarmuka BANUR (Banua Nutrition)">
         <div class="preview-top">
           <div class="dots">
             <i style="background:#EF4444"></i>
@@ -504,6 +507,31 @@
     </div>
   </section>
 
+  {{-- FILOSOFI BANUR --}}
+  <section class="sec" style="padding:44px 0">
+    <div class="wrap">
+      <div style="background:linear-gradient(135deg,#0F172A 0%,#1E1B4B 58%,#312E81 100%);border-radius:24px;padding:34px 36px;color:#F8FAFC;border:1px solid rgba(196,181,253,.28);box-shadow:0 24px 48px rgba(15,23,42,.16);display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:28px;align-items:center">
+        <div>
+          <img src="/brand/banur/BANUR-Horizontal-Gelap.svg" alt="BANUR — Banua Nutrition" style="height:52px;width:auto;display:block;margin-bottom:14px">
+          <div style="font-size:15px;font-weight:700;color:#C4B5FD;margin-bottom:8px">Dari Banua untuk Gizi Indonesia.</div>
+          <p style="margin:0;font-size:13.8px;color:#CBD5E1;line-height:1.65">
+            Identitas <b>BANUR (Banua Nutrition)</b> memadukan simbol bulir padi (karbohidrat) dan siluet paha ayam (protein) dalam huruf B—melambangkan keseimbangan gizi lokal yang terukur dan higienis untuk setiap dapur SPPG di Indonesia.
+          </p>
+        </div>
+        <div style="display:grid;gap:12px">
+          <div style="background:rgba(255,255,255,.07);border:1px solid rgba(196,181,253,.22);border-radius:16px;padding:15px 18px">
+            <div style="font-size:12px;font-weight:800;letter-spacing:.06em;color:#C4B5FD;text-transform:uppercase;margin-bottom:3px">BA — Banua</div>
+            <div style="font-size:13.5px;color:#F1F5F9;line-height:1.55">Lahir dari semangat kedaerahan dan keberpihakan pada kualitas pangan lokal yang siap melayani generasi bangsa di seluruh Nusantara.</div>
+          </div>
+          <div style="background:rgba(255,255,255,.07);border:1px solid rgba(196,181,253,.22);border-radius:16px;padding:15px 18px">
+            <div style="font-size:12px;font-weight:800;letter-spacing:.06em;color:#C4B5FD;text-transform:uppercase;margin-bottom:3px">NUR — Nutrition &amp; Cahaya</div>
+            <div style="font-size:13.5px;color:#F1F5F9;line-height:1.55">Penggalan kreatif dari <i>Nutrition</i> sekaligus bermakna <b>cahaya</b>—penerang standar gizi, transparansi, dan keamanan pangan menuju generasi yang lebih sehat.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
   {{-- PENAWARAN --}}
   <section class="sec" id="penawaran">
     <div class="wrap">
@@ -532,7 +560,7 @@
           <div class="credit-note">
             <b><i class="fa-solid fa-arrow-up-right-dots"></i> Upgrade Fleksibel:</b> Dapat ditingkatkan ke paket SPPG Pro atau Custom kapan saja tanpa kehilangan data, dengan penyesuaian selisih biaya secara prorata.
           </div>
-          <a class="btn btn-outline" href="{{ $waText('Halo Teknobara, saya tertarik dengan paket Setup SPPG Starter (1 Tahun) untuk aplikasi Menu MBG.') }}" target="_blank" rel="noopener">
+          <a class="btn btn-outline" href="{{ $waText('Halo Teknobara, saya tertarik dengan paket Setup SPPG Starter (1 Tahun) untuk aplikasi BANUR (Banua Nutrition).') }}" target="_blank" rel="noopener">
             <i class="fa-brands fa-whatsapp"></i> Pesan Setup Starter
           </a>
         </article>
@@ -553,7 +581,7 @@
             <li><i class="fa-solid fa-check"></i><span>Backup database harian &amp; dukungan prioritas via WhatsApp</span></li>
             <li><i class="fa-solid fa-check"></i><span>Kop surat, logo SPPG &amp; penandatangan resmi</span></li>
           </ul>
-          <a class="btn btn-primary" href="{{ $waText('Halo Teknobara, saya ingin berlangganan paket SPPG Pro (1 Tahun) untuk aplikasi Menu MBG.') }}" target="_blank" rel="noopener">
+          <a class="btn btn-primary" href="{{ $waText('Halo Teknobara, saya ingin berlangganan paket SPPG Pro (1 Tahun) untuk aplikasi BANUR (Banua Nutrition).') }}" target="_blank" rel="noopener">
             <i class="fa-brands fa-whatsapp"></i> Pilih SPPG Pro
           </a>
         </article>
@@ -576,7 +604,7 @@
           <div class="credit-note" style="background:rgba(255,255,255,.09);border-color:rgba(167,139,250,.45);color:#E2E8F0">
             <b style="color:#C4B5FD"><i class="fa-solid fa-layer-group"></i> Add-on Cabang Multi-SPPG:</b> Dapur SPPG ke-2, ke-3, dst. di bawah yayasan yang sama cukup <b style="color:#fff">Rp 3.500.000 – Rp 4.500.000 / tahun per dapur</b> (subdomain &amp; database terisolasi penuh).
           </div>
-          <a class="btn btn-light" href="{{ $waText('Halo Teknobara, saya ingin berdiskusi mengenai paket Yayasan / Custom Domain (1 Tahun) dan skema cabang Multi-SPPG untuk aplikasi Menu MBG.') }}" target="_blank" rel="noopener">
+          <a class="btn btn-light" href="{{ $waText('Halo Teknobara, saya ingin berdiskusi mengenai paket Yayasan / Custom Domain (1 Tahun) dan skema cabang Multi-SPPG untuk aplikasi BANUR (Banua Nutrition).') }}" target="_blank" rel="noopener">
             <i class="fa-brands fa-whatsapp"></i> Diskusikan Paket Mandiri
           </a>
         </article>
@@ -606,7 +634,7 @@
         </div>
         <div class="cta-btns">
           <a class="btn btn-light" href="/demo"><i class="fa-solid fa-play"></i> Buka Demo Interaktif</a>
-          <a class="btn btn-wa" href="{{ $waText('Halo '.$contactName.' ('.$companyName.'), saya ingin konsultasi mengenai aplikasi Menu MBG.') }}" target="_blank" rel="noopener">
+          <a class="btn btn-wa" href="{{ $waText('Halo '.$contactName.' ('.$companyName.'), saya ingin konsultasi mengenai aplikasi BANUR (Banua Nutrition).') }}" target="_blank" rel="noopener">
             <i class="fa-brands fa-whatsapp"></i> Konsultasi WhatsApp
           </a>
         </div>
@@ -623,7 +651,7 @@
         <p class="sec-desc">Masih ada pertanyaan seputar regulasi BGN, keamanan data, atau instalasi di server SPPG Anda? Tim kami siap membantu lewat WhatsApp.</p>
         <div style="margin-top:20px;display:flex;gap:10px;flex-wrap:wrap">
           <a class="btn btn-primary btn-sm" href="/demo">Coba Demo Sekarang</a>
-          <a class="btn btn-outline btn-sm" href="{{ $waText('Halo Teknobara, saya ingin bertanya mengenai aplikasi Menu MBG.') }}" target="_blank" rel="noopener">Tanya via WhatsApp</a>
+          <a class="btn btn-outline btn-sm" href="{{ $waText('Halo Teknobara, saya ingin bertanya mengenai aplikasi BANUR (Banua Nutrition).') }}" target="_blank" rel="noopener">Tanya via WhatsApp</a>
         </div>
       </div>
 
@@ -656,9 +684,8 @@
 <footer>
   <div class="wrap">
     <div class="foot-in">
-      <a class="brand" href="/home">
-        <span class="brand-mark">M</span>
-        <span>Menu MBG</span>
+      <a class="brand" href="/home" aria-label="BANUR — Banua Nutrition">
+        <img src="/brand/banur/BANUR-Horizontal-Ungu.svg" alt="BANUR — Banua Nutrition" style="height:34px;width:auto;display:block">
       </a>
       <div class="foot-links">
         <a href="#fitur">Fitur</a>
@@ -670,7 +697,7 @@
       </div>
     </div>
     <div class="foot-dev">
-      <span>© {{ date('Y') }} Menu MBG · Sistem Manajemen Menu &amp; Operasional SPPG</span>
+      <span>© {{ date('Y') }} BANUR (Banua Nutrition) · Dari Banua untuk Gizi Indonesia.</span>
       <span class="foot-by">
         <span>Dikembangkan oleh</span>
         <a href="{{ $companyUrl }}" target="_blank" rel="noopener" title="Kunjungi {{ $companyName }}">
